@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { useAppDispatch, useAppSelector, store } from '../../store'
-import { setCredentials, logout, setLoading, parseTokenPayload } from '../../store/slices/authSlice'
-import { authService } from '../../services/authService'
+import { useAppDispatch, useAppSelector } from '../../store'
+import { logout, setLoading } from '../../store/slices/authSlice'
+import { refreshAccessToken } from '../../services/tokenRefresh'
 import Logo from '../common/Logo'
 
 export interface ProtectedRouteProps {
@@ -25,16 +25,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
         return
       }
 
+      // Mở trang / tải lại: chưa có access token trong bộ nhớ thì lấy bằng cookie refresh token (qua điểm làm mới duy nhất,
+      // nên React StrictMode chạy effect hai lần cũng chỉ gửi một yêu cầu)
       try {
-        const data = await authService.refreshToken()
-        const newAccessToken = (data as any)?.accessToken || (data as any)?.token || (data as any)?.data?.accessToken
-        const user = (data as any)?.user || (data as any)?.data?.user
-
-        if (newAccessToken && isMounted) {
-          dispatch(setCredentials({ token: newAccessToken, user }))
-        } else if (isMounted) {
-          dispatch(logout())
-        }
+        await refreshAccessToken()
       } catch {
         if (isMounted) {
           dispatch(logout())
@@ -54,74 +48,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     }
   }, [token, dispatch])
 
-  // Proactive background silent refresh timer: renew access token before it expires without reload
-  useEffect(() => {
-    if (!token) return
-
-    const payload = parseTokenPayload(token)
-    if (!payload || !payload.exp) return
-
-    const expiresAtMs = payload.exp * 1000
-    const now = Date.now()
-    const timeRemaining = expiresAtMs - now
-
-    // Refresh 2 minutes before expiry, or at 75% of remaining lifetime
-    const bufferMs = Math.min(120000, Math.max(10000, timeRemaining * 0.25))
-    const delayMs = Math.max(timeRemaining - bufferMs, 5000)
-
-    const timer = setTimeout(async () => {
-      try {
-        const data = await authService.refreshToken()
-        const newAccessToken = (data as any)?.accessToken || (data as any)?.token || (data as any)?.data?.accessToken
-        const user = (data as any)?.user || (data as any)?.data?.user
-        if (newAccessToken) {
-          dispatch(setCredentials({ token: newAccessToken, user }))
-        }
-      } catch (err) {
-        console.warn('[Admin] Proactive background token refresh notice:', err)
-      }
-    }, delayMs)
-
-    return () => clearTimeout(timer)
-  }, [token, dispatch])
-
-  // Check token freshness on tab focus or wake from sleep
-  useEffect(() => {
-    const checkFreshness = async () => {
-      const currentToken = store.getState().auth.token
-      if (!currentToken) return
-
-      const payload = parseTokenPayload(currentToken)
-      if (!payload || !payload.exp) return
-
-      const timeRemaining = payload.exp * 1000 - Date.now()
-      if (timeRemaining < 60000) {
-        try {
-          const data = await authService.refreshToken()
-          const newAccessToken = (data as any)?.accessToken || (data as any)?.token || (data as any)?.data?.accessToken
-          const user = (data as any)?.user || (data as any)?.data?.user
-          if (newAccessToken) {
-            dispatch(setCredentials({ token: newAccessToken, user }))
-          }
-        } catch (err) {
-          console.warn('[Admin] Focus token renewal notice:', err)
-        }
-      }
-    }
-
-    window.addEventListener('focus', checkFreshness)
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        checkFreshness()
-      }
-    }
-    document.addEventListener('visibilitychange', onVisibilityChange)
-
-    return () => {
-      window.removeEventListener('focus', checkFreshness)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [dispatch])
+  // Không còn hẹn giờ làm mới hay làm mới khi quay lại tab: access token hết hạn thì yêu cầu kế tiếp nhận 401 và interceptor
+  // (services/api.ts) làm mới qua cùng một điểm duy nhất rồi gửi lại, nên không có hai yêu cầu refresh chạy song song.
 
   if (checkingAuth || isLoading) {
     return (

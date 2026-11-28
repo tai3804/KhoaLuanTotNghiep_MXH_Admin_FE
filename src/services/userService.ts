@@ -29,12 +29,16 @@ export const formatVietnameseName = (u: any): string => {
   return u.username || u.email?.split('@')[0] || 'Người dùng'
 }
 
+/** Người dùng không còn tồn tại (đã xoá): ghi nhớ để không gọi lại và không sinh 404 lặp lại */
+const missingProfiles = new Set<string>()
+
 export const fetchUserProfile = async (userId: string): Promise<CachedUserProfile | null> => {
   if (!userId || userId === 'unknown' || userId === 'null' || userId === 'undefined') return null
 
   if (userProfileCache[userId]) {
     return userProfileCache[userId]
   }
+  if (missingProfiles.has(userId)) return null
 
   if (userProfilePendingMap.has(userId)) {
     return userProfilePendingMap.get(userId)!
@@ -57,8 +61,8 @@ export const fetchUserProfile = async (userId: string): Promise<CachedUserProfil
         userProfileCache[userId] = profile
         return profile
       }
-    } catch {
-      // ignore
+    } catch (err: any) {
+      if (err?.response?.status === 404) missingProfiles.add(userId)
     } finally {
       userProfilePendingMap.delete(userId)
     }
@@ -69,9 +73,47 @@ export const fetchUserProfile = async (userId: string): Promise<CachedUserProfil
   return promise
 }
 
+/**
+ * Bảo đảm có sẵn hồ sơ (tên, ảnh) của các người dùng cần hiển thị, KHÔNG gọi /users/profile/{id} cho từng người (N+1):
+ * thiếu hồ sơ nào thì tải danh bạ người dùng của trang quản trị MỘT lần (dùng chung giữa các lời gọi đồng thời, làm mới sau 60
+ * giây) — danh bạ nạp sẵn bộ nhớ đệm hồ sơ. Người vẫn không có trong danh bạ là tài khoản đã xoá: ghi nhớ, không hỏi lại.
+ * Danh bạ lỗi thì mới quay về tải từng hồ sơ.
+ */
+let directoryPromise: Promise<boolean> | null = null
+let directoryLoadedAt = 0
+const DIRECTORY_TTL_MS = 60_000
+
+const loadDirectory = (): Promise<boolean> => {
+  if (directoryPromise && Date.now() - directoryLoadedAt < DIRECTORY_TTL_MS) return directoryPromise
+  directoryLoadedAt = Date.now()
+  directoryPromise = userService
+    .getAllUsers()
+    .then(() => true)
+    .catch(() => {
+      directoryPromise = null
+      return false
+    })
+  return directoryPromise
+}
+
+export const ensureProfiles = async (ids: string[]): Promise<void> => {
+  const need = Array.from(new Set(ids)).filter(
+    (id) => id && id !== 'unknown' && id !== 'anon' && !userProfileCache[id] && !missingProfiles.has(id)
+  )
+  if (need.length === 0) return
+  const loaded = await loadDirectory()
+  const still = need.filter((id) => !userProfileCache[id])
+  if (loaded) {
+    still.forEach((id) => missingProfiles.add(id))
+  } else {
+    await Promise.allSettled(still.map((id) => fetchUserProfile(id)))
+  }
+}
+
 export const userService = {
   formatVietnameseName,
   fetchUserProfile,
+  ensureProfiles,
   getAllUsers: async (): Promise<User[]> => {
     const response = await api.get('/api/v1/admin/users')
     const rawData = response.data

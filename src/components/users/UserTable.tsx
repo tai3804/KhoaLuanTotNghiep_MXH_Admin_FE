@@ -238,9 +238,9 @@ export const UserTable: React.FC<UserTableProps> = ({
                     onClick={() => onRoleClick(user)}
                     className="text-[#0866ff] hover:text-[#0866ff] border-[#0866ff]/30 hover:bg-[#e7f3ff] dark:hover:bg-[#0866ff]/20"
                     title="Phân quyền vai trò"
+                    aria-label="Phân quyền vai trò"
                   >
-                    <UserCog className="w-3.5 h-3.5 mr-1" />
-                    <span>Quyền</span>
+                    <UserCog className="w-3.5 h-3.5" />
                   </Button>
                 )}
 
@@ -251,9 +251,9 @@ export const UserTable: React.FC<UserTableProps> = ({
                     onClick={() => onUnbanClick(user)}
                     className="text-[#31a24c] hover:text-[#31a24c] border-[#31a24c]/30 hover:bg-[#e7f8ed] dark:hover:bg-[#31a24c]/20"
                     title="Mở khóa tài khoản"
+                    aria-label="Mở khóa tài khoản"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 mr-1" />
-                    Mở
+                    <ShieldCheck className="w-3.5 h-3.5" />
                   </Button>
                 ) : (
                   <Button
@@ -261,9 +261,9 @@ export const UserTable: React.FC<UserTableProps> = ({
                     size="sm"
                     onClick={() => onBanClick(user)}
                     title="Khóa tài khoản"
+                    aria-label="Khóa tài khoản"
                   >
-                    <ShieldBan className="w-3.5 h-3.5 mr-1" />
-                    Khóa
+                    <ShieldBan className="w-3.5 h-3.5" />
                   </Button>
                 )}
 

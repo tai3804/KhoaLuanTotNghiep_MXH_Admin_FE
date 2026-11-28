@@ -28,6 +28,8 @@ export function DataTable<T extends { id?: string | number }>({
   getRowClassName,
 }: DataTableProps<T>) {
   return (
+    // Bảng tự co theo khung (không thanh cuộn ngang): ô được xuống dòng, chuỗi dài không có khoảng trắng (email, mã) được ngắt
+    // khi cần ([overflow-wrap:anywhere]); overflow-x-auto chỉ còn là phương án cuối trên màn hình rất hẹp.
     <div className="w-full overflow-hidden border border-[#e4e6eb] dark:border-[#393a3b] rounded-2xl bg-white dark:bg-[#242526] shadow-xs">
       <div className="overflow-x-auto min-h-[140px]">
         <table className="w-full text-left text-sm text-[#050505] dark:text-[#e4e6eb]">
@@ -36,7 +38,7 @@ export function DataTable<T extends { id?: string | number }>({
               {columns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`px-6 py-4 whitespace-nowrap ${col.className || ''}`}
+                  className={`px-4 py-3.5 whitespace-nowrap ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
@@ -49,7 +51,7 @@ export function DataTable<T extends { id?: string | number }>({
               Array.from({ length: 6 }).map((_, rIdx) => (
                 <tr key={rIdx} className="animate-pulse">
                   {columns.map((col, cIdx) => (
-                    <td key={cIdx} className={`px-6 py-4 whitespace-nowrap ${col.className || ''}`}>
+                    <td key={cIdx} className={`px-4 py-3.5 ${col.className || ''}`}>
                       <div
                         className={`h-4 bg-[#e4e6eb] dark:bg-[#3a3b3c] rounded-md ${
                           cIdx === 0
@@ -97,7 +99,7 @@ export function DataTable<T extends { id?: string | number }>({
                     {columns.map((col, colIdx) => (
                       <td
                         key={colIdx}
-                        className={`px-6 py-4 whitespace-nowrap ${col.className || ''}`}
+                        className={`px-4 py-3.5 align-middle [overflow-wrap:anywhere] ${col.className || ''}`}
                       >
                         {col.cell
                           ? col.cell(row, rowIdx)

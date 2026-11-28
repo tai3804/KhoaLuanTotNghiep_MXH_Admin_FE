@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { toggleTheme } from '../../store/slices/themeSlice'
-import { logout, updateUser } from '../../store/slices/authSlice'
+import { logout } from '../../store/slices/authSlice'
 import { authService } from '../../services/authService'
 import {
   isSoundEnabled,
@@ -22,7 +22,6 @@ import {
   playNotificationSound,
 } from '../../utils/soundAlert'
 import Badge from '../common/Badge'
-import Avatar from '../common/Avatar'
 import NotificationDropdown from './NotificationDropdown'
 import SearchAutocompleteDropdown from '../search/SearchAutocompleteDropdown'
 import notificationService from '../../services/notificationService'
@@ -96,20 +95,6 @@ export const TopNavbar: React.FC = () => {
       setUnreadCount(count)
     })
   }, [])
-
-  // Fetch fresh profile with avatarUrl for the logged-in admin if missing
-  useEffect(() => {
-    if (user?.id && !user.avatarUrl) {
-      authService
-        .getCurrentUser()
-        .then((profile) => {
-          if (profile) {
-            dispatch(updateUser(profile))
-          }
-        })
-        .catch(() => {})
-    }
-  }, [user?.id, user?.avatarUrl, dispatch])
 
   // Audio alert if new pending reports arrive
   useEffect(() => {
@@ -255,25 +240,15 @@ export const TopNavbar: React.FC = () => {
           />
         </div>
 
-        {/* Current Logged-in Admin Profile snippet */}
-        <div className="flex items-center gap-2 pl-2 pr-3 py-1 rounded-2xl bg-[#f0f2f5] dark:bg-[#3a3b3c]/60 border border-[#e4e6eb] dark:border-[#393a3b]">
-          <Avatar
-            src={user?.avatarUrl}
-            name={user?.fullName || 'Admin'}
-            size="sm"
-            shape="rounded"
-          />
-          <div className="hidden sm:flex flex-col text-left">
-            <span className="text-xs font-bold text-[#050505] dark:text-[#e4e6eb] max-w-[120px] truncate leading-tight">
-              {user?.fullName || 'Admin'}
-            </span>
-            <span className="text-[10px] font-bold text-[#0866ff] dark:text-[#2d88ff] uppercase tracking-wider mt-0.5">
-              {user?.role === 'MODERATOR' || (user?.roles && user.roles.includes('ROLE_MODERATOR') && !user.roles.includes('ROLE_ADMIN'))
-                ? 'MODERATOR'
-                : user?.role || 'ADMIN'}
-            </span>
-          </div>
-        </div>
+        {/* Vai trò đang đăng nhập: chỉ ghi ADMIN hoặc MODERATOR (tên và ảnh đã có ở thẻ tài khoản cuối thanh bên) */}
+        <span
+          className="h-10 px-4 inline-flex items-center rounded-full bg-[#e7f3ff] dark:bg-[#0866ff]/20 text-xs font-bold tracking-wider text-[#0866ff] dark:text-[#2d88ff]"
+          title={user?.fullName || undefined}
+        >
+          {user?.role === 'MODERATOR' || (user?.roles && user.roles.includes('ROLE_MODERATOR') && !user.roles.includes('ROLE_ADMIN'))
+            ? 'MODERATOR'
+            : 'ADMIN'}
+        </span>
 
         {/* Quick Logout Button */}
         <button

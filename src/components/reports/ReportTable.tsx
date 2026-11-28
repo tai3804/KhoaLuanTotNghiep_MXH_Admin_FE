@@ -1,4 +1,5 @@
 import React from 'react'
+import { Eye, Gavel } from 'lucide-react'
 import { Report } from '../../types/report'
 import DataTable, { Column } from '../common/DataTable'
 import Badge from '../common/Badge'
@@ -143,8 +144,10 @@ export const ReportTable: React.FC<ReportTableProps> = ({
             variant={report.status === 'PENDING' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => onResolveClick(report)}
+            title={report.status === 'PENDING' ? 'Xem và xử lý báo cáo' : 'Xem lại báo cáo'}
+            aria-label={report.status === 'PENDING' ? 'Xem và xử lý báo cáo' : 'Xem lại báo cáo'}
           >
-            {report.status === 'PENDING' ? 'Xem & Xử Lý' : 'Xem Lại'}
+            {report.status === 'PENDING' ? <Gavel className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           </Button>
         </div>
       ),

@@ -154,22 +154,21 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
         })
       })
 
-    // 4. Matched Reports (up to 2)
+    // 4. Matched Reports (up to 2): theo mã báo cáo ("#123" hoặc "123"), lý do hoặc mô tả
+    const idQuery = q.replace(/^#/, '')
     reports
-      .filter(
-        (r) =>
-          r.reason?.toLowerCase().includes(q) ||
-          r.description?.toLowerCase().includes(q)
-      )
+      .map((r) => ({ r, byId: idQuery !== '' && String(r.id ?? '').toLowerCase().includes(idQuery) }))
+      .filter(({ r, byId }) => byId || r.reason?.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.byId) - Number(a.byId))
       .slice(0, 2)
-      .forEach((r) => {
+      .forEach(({ r, byId }) => {
         items.push({
           id: `r-${r.id}`,
-          title: `Báo cáo: ${r.reason}`,
+          title: `Báo cáo #${r.id}: ${r.reason}`,
           subtitle: `${r.description?.slice(0, 40) || 'Không có mô tả'} • ${r.status}`,
           category: 'REPORT',
           icon: <ShieldAlert className="w-3.5 h-3.5 text-[#FA383E]" />,
-          keyword: r.reason,
+          keyword: byId ? `#${r.id}` : r.reason,
           catParam: 'REPORTS',
         })
       })

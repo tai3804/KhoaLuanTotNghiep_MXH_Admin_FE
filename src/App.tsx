@@ -18,6 +18,8 @@ const AiModerationPage = lazy(() => import('./pages/AiModerationPage'))
 const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const SearchPage = lazy(() => import('./pages/SearchPage'))
+const InterestsPage = lazy(() => import('./pages/InterestsPage'))
+const UserInterestPage = lazy(() => import('./pages/UserInterestPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 export const App: React.FC = () => {
@@ -58,6 +60,15 @@ export const App: React.FC = () => {
             <Route
               path="users"
               element={isModerator ? <Navigate to="/" replace /> : <UsersPage />}
+            />
+            {/* Xu hướng người dùng: dữ liệu hành vi cá nhân nên chỉ ADMIN (API cũng chỉ cho ADMIN) */}
+            <Route
+              path="interests"
+              element={isModerator ? <Navigate to="/" replace /> : <InterestsPage />}
+            />
+            <Route
+              path="interests/:userId"
+              element={isModerator ? <Navigate to="/" replace /> : <UserInterestPage />}
             />
             <Route path="posts" element={<PostsPage />} />
             <Route path="reports" element={<ReportsPage />} />

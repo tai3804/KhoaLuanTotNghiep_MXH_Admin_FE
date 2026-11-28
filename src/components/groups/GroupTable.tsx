@@ -93,10 +93,10 @@ export const GroupTable: React.FC<GroupTableProps> = ({
             variant="danger"
             size="sm"
             onClick={() => onDeleteClick(group)}
-            title="Xóa nhóm vi phạm"
+            title="Giải tán nhóm"
+            aria-label="Giải tán nhóm"
           >
-            <Trash2 className="w-3.5 h-3.5 mr-1" />
-            Giải Tán Nhóm
+            <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
       ),

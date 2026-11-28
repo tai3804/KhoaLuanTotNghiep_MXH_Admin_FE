@@ -178,10 +178,13 @@ export const SearchPage: React.FC = () => {
   // Filter Reports
   const filteredReports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
+    // Mã báo cáo hiển thị dạng "#123": gõ "#123" hoặc "123" đều tìm được
+    const idQuery = q.replace(/^#/, '')
     return reports
       .filter((r) => {
         const matchesQuery =
           !q ||
+          (idQuery !== '' && String(r.id ?? '').toLowerCase().includes(idQuery)) ||
           r.reason?.toLowerCase().includes(q) ||
           r.description?.toLowerCase().includes(q) ||
           r.targetId?.toLowerCase().includes(q) ||

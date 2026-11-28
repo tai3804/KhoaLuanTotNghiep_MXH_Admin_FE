@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   TrendingUp,
@@ -12,20 +11,17 @@ import {
   History,
   Sliders,
   Cpu,
+  ChartScatter,
 } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../../store'
-import { logout } from '../../store/slices/authSlice'
 import { toggleSidebar } from '../../store/slices/themeSlice'
-import { authService } from '../../services/authService'
 
 import SidebarBrandHeader from './sidebar/SidebarBrandHeader'
 import SidebarNavList from './sidebar/SidebarNavList'
-import SidebarUserProfile from './sidebar/SidebarUserProfile'
 import { NavItemConfig } from './sidebar/SidebarNavItem'
 
 export const Sidebar: React.FC = () => {
   const dispatch = useAppDispatch()
-  const navigate = useNavigate()
   const user = useAppSelector((state) => state.auth.user)
   const isCollapsed = useAppSelector((state) => state.theme.isSidebarCollapsed)
   const pendingReportsCount = useAppSelector(
@@ -36,17 +32,6 @@ export const Sidebar: React.FC = () => {
     user?.role === 'MODERATOR' ||
     (user?.roles && user.roles.includes('ROLE_MODERATOR') && !user.roles.includes('ROLE_ADMIN'))
   )
-
-  const handleLogout = async () => {
-    try {
-      await authService.logout()
-    } catch (err) {
-      console.warn('Logout error handled:', err)
-    } finally {
-      dispatch(logout())
-      navigate('/login', { replace: true })
-    }
-  }
 
   const navItems: NavItemConfig[] = useMemo(
     () => [
@@ -72,6 +57,12 @@ export const Sidebar: React.FC = () => {
         to: '/users',
         label: 'Quản lý Người dùng',
         icon: <Users className="w-5 h-5 shrink-0" />,
+        roles: ['ADMIN'],
+      },
+      {
+        to: '/interests',
+        label: 'Xu hướng người dùng',
+        icon: <ChartScatter className="w-5 h-5 shrink-0" />,
         roles: ['ADMIN'],
       },
       {
@@ -146,13 +137,7 @@ export const Sidebar: React.FC = () => {
         isModerator={isModerator}
       />
 
-      {/* 3. User Profile Card & Logout Actions */}
-      <SidebarUserProfile
-        user={user}
-        isCollapsed={isCollapsed}
-        onLogout={handleLogout}
-        onToggleExpand={() => dispatch(toggleSidebar())}
-      />
+      {/* Vai trò và nút đăng xuất nằm trên thanh trên cùng (TopNavbar), không lặp lại ở đây */}
     </aside>
   )
 }

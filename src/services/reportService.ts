@@ -28,7 +28,7 @@ export const reportService = {
       )
 
       if (userIds.length > 0) {
-        await Promise.allSettled(userIds.map((id) => userService.fetchUserProfile(id)))
+        await userService.ensureProfiles(userIds)
       }
 
       return reportsList.map((r) => {
@@ -90,7 +90,7 @@ export const reportService = {
       )
 
       if (userIds.length > 0) {
-        await Promise.allSettled(userIds.map((id) => userService.fetchUserProfile(id)))
+        await userService.ensureProfiles(userIds)
       }
 
       return reportsList.map((r) => {

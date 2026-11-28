@@ -26,7 +26,7 @@ export const postService = {
     )
 
     if (authorIds.length > 0) {
-      await Promise.allSettled(authorIds.map((id) => userService.fetchUserProfile(id)))
+      await userService.ensureProfiles(authorIds)
     }
 
     return postsList.map((p) => {
