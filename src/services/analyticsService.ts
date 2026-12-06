@@ -3,6 +3,7 @@ import {
   ActivityHeatmapData,
   TrendingHashtag,
   DemographicsData,
+  TrendingTopicsReport,
 } from '../types/analytics'
 
 export const analyticsService = {
@@ -40,6 +41,21 @@ export const analyticsService = {
     }
 
     return []
+  },
+
+  getTrendingTopics: async (days: number): Promise<TrendingTopicsReport | null> => {
+    try {
+      const response = await api.get('/api/v1/posts/admin/trending-topics', { params: { days } })
+      const raw = response.data?.data ?? response.data ?? null
+      if (!raw) return null
+      return {
+        ...raw,
+        topics: (raw.topics || []).map((t: any) => ({ ...t, members: t.members || [] })),
+      } as TrendingTopicsReport
+    } catch (err) {
+      console.warn('Trending topics API error:', err)
+      return null
+    }
   },
 
   getDemographics: async (): Promise<DemographicsData> => {

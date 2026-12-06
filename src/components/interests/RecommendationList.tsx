@@ -5,16 +5,16 @@ import { postUrl, recommendReason } from './labels';
 import { Card, CardTitle, Dot, EmptyNote } from './ui';
 
 /**
- * Bài bảng tin sẽ ưu tiên cho người xem, mỗi bài ghi rõ lý do: gần câu vừa tìm (trong 24 giờ) hoặc gần vector sở thích.
+ * Các bài đầu bảng tin "Tất cả" của người dùng, lấy thẳng từ kết quả xếp hạng thật: đúng thứ hạng, điểm và lý do. Bài của chính họ không liệt kê.
  */
 export const RecommendationList: React.FC<{ items: InterestRecommendation[] }> = ({ items }) => (
   <Card className="space-y-3">
     <CardTitle
       title="Bảng tin sẽ ưu tiên cho người dùng"
-      description="Bài chưa tương tác gần câu người dùng vừa tìm (trong 24 giờ, độ giống từ 0,40) hoặc gần vector sở thích (độ giống trên 0,45 thì được cộng điểm)."
+      description="Những bài đang đứng đầu bảng tin của người dùng, cùng thứ hạng, điểm và lý do do chính thuật toán xếp hạng bảng tin tính."
     />
     {items.length === 0 ? (
-      <EmptyNote>Chưa có, vì người dùng chưa đủ dữ liệu để dựng vector sở thích.</EmptyNote>
+      <EmptyNote>Bảng tin của người dùng chưa có bài nào để xếp hạng.</EmptyNote>
     ) : (
       <ul className="space-y-1.5">
         {items.map((r) => (

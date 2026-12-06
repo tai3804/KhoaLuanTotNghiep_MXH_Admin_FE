@@ -1,5 +1,5 @@
 import React from 'react'
-import { Trash2, Users, FileText, Lock, Globe } from 'lucide-react'
+import { Trash2, Users, FileText, Lock, Globe, Eye } from 'lucide-react'
 import { Group } from '../../types/group'
 import DataTable, { Column } from '../common/DataTable'
 import Badge from '../common/Badge'
@@ -9,12 +9,14 @@ import Avatar from '../common/Avatar'
 export interface GroupTableProps {
   groups: Group[]
   isLoading?: boolean
+  onViewClick: (group: Group) => void
   onDeleteClick: (group: Group) => void
 }
 
 export const GroupTable: React.FC<GroupTableProps> = ({
   groups,
   isLoading,
+  onViewClick,
   onDeleteClick,
 }) => {
   const columns: Column<Group>[] = [
@@ -56,9 +58,17 @@ export const GroupTable: React.FC<GroupTableProps> = ({
     {
       header: 'Trưởng Nhóm',
       cell: (group) => (
-        <span className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
-          {group.owner?.fullName || group.owner?.username || 'Chưa rõ'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Avatar
+            src={group.owner?.avatarUrl}
+            name={group.owner?.fullName}
+            size="xs"
+            shape="circle"
+          />
+          <span className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+            {group.owner?.fullName || group.owner?.username || 'Chưa rõ'}
+          </span>
+        </div>
       ),
     },
     {
@@ -88,11 +98,26 @@ export const GroupTable: React.FC<GroupTableProps> = ({
       header: 'Hành Động',
       className: 'text-right',
       cell: (group) => (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation()
+              onViewClick(group)
+            }}
+            title="Xem thành viên và bài viết"
+            aria-label="Xem chi tiết nhóm"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </Button>
           <Button
             variant="danger"
             size="sm"
-            onClick={() => onDeleteClick(group)}
+            onClick={(e) => {
+              e.stopPropagation()
+              onDeleteClick(group)
+            }}
             title="Giải tán nhóm"
             aria-label="Giải tán nhóm"
           >
@@ -103,7 +128,7 @@ export const GroupTable: React.FC<GroupTableProps> = ({
     },
   ]
 
-  return <DataTable columns={columns} data={groups} isLoading={isLoading} />
+  return <DataTable columns={columns} data={groups} isLoading={isLoading} onRowClick={onViewClick} />
 }
 
 export default GroupTable

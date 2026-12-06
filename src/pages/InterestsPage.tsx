@@ -6,10 +6,13 @@ import { Card } from '../components/interests/ui'
 import { userService } from '../services/userService'
 import { User } from '../types/user'
 
+let usersCache: { at: number; data: User[] } | null = null
+const FRESH_MS = 2 * 60 * 1000
+
 /** /interests — chọn một người dùng để xem sơ đồ phân tích xu hướng của người đó */
 export const InterestsPage: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([])
-  const [loading, setLoading] = useState(true)
+  const [users, setUsers] = useState<User[]>(usersCache?.data ?? [])
+  const [loading, setLoading] = useState(!usersCache)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const started = useRef(false)
@@ -17,9 +20,13 @@ export const InterestsPage: React.FC = () => {
   useEffect(() => {
     if (started.current) return
     started.current = true
+    if (usersCache && Date.now() - usersCache.at < FRESH_MS) return
     userService
       .getAllUsers()
-      .then(setUsers)
+      .then((data) => {
+        usersCache = { at: Date.now(), data }
+        setUsers(data)
+      })
       .catch((err: any) => setError(err?.response?.data?.message || err?.message || 'Không tải được danh sách người dùng'))
       .finally(() => setLoading(false))
   }, [])

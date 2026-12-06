@@ -2,7 +2,27 @@ import api from './api'
 import { Report, ResolveReportPayload } from '../types/report'
 import { userService, userProfileCache, formatVietnameseName } from './userService'
 
+const guessMediaType = (url: string): string =>
+  /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(url) ? 'VIDEO' : 'IMAGE'
+
+// Nội dung bị báo cáo được giữ trong bộ nhớ để mở lại báo cáo không phải gọi API lại; yêu cầu đang bay cũng được dùng chung.
+const TARGET_CACHE_TTL_MS = 5 * 60 * 1000
+const targetCache = new Map<string, { at: number; data: any }>()
+const targetInFlight = new Map<string, Promise<any>>()
+const targetKey = (type: string, id: string) => `${type}:${id}`
+
 export const reportService = {
+  /** Nội dung đã tải còn hạn (đồng bộ), hoặc null nếu chưa có. */
+  peekTargetDetail: (type: string, targetId: string): any | null => {
+    const hit = targetCache.get(targetKey(type, targetId))
+    return hit && Date.now() - hit.at < TARGET_CACHE_TTL_MS ? hit.data : null
+  },
+
+  /** Xóa bản lưu của một đối tượng (sau khi đã xử lý/gỡ nội dung) để lần xem sau lấy dữ liệu mới. */
+  invalidateTargetDetail: (type: string, targetId: string) => {
+    targetCache.delete(targetKey(type, targetId))
+  },
+
   getAllReports: async (): Promise<Report[]> => {
     try {
       const response = await api.get('/api/v1/moderation/reports?size=100')
@@ -53,6 +73,8 @@ export const reportService = {
           resolvedAt: r.resolvedAt,
           resolvedBy: r.resolvedBy,
           resolutionNotes: r.resolutionNotes,
+          appealMessage: r.appealMessage,
+          appealedAt: r.appealedAt,
           targetData: r.targetData,
         }
       })
@@ -171,6 +193,20 @@ export const reportService = {
   },
 
   getTargetDetail: async (type: string, targetId: string): Promise<any> => {
+    const key = targetKey(type, targetId)
+    const cached = reportService.peekTargetDetail(type, targetId)
+    if (cached) return cached
+    const pending = targetInFlight.get(key)
+    if (pending) return pending
+    const request = reportService.fetchTargetDetail(type, targetId).then((data) => {
+      if (data) targetCache.set(key, { at: Date.now(), data })
+      return data
+    }).finally(() => targetInFlight.delete(key))
+    targetInFlight.set(key, request)
+    return request
+  },
+
+  fetchTargetDetail: async (type: string, targetId: string): Promise<any> => {
     try {
       if (type === 'POST') {
         const postRes = await api.get(`/api/v1/posts/${targetId}`)
@@ -187,13 +223,22 @@ export const reportService = {
           }
         }
 
-        const mediaList = Array.isArray(postData.mediaList)
-          ? postData.mediaList.map((m: any) => m.mediaUrl || m.url || m)
+        // Mỗi phần tử có thể là chuỗi hoặc đối tượng (PostMedia: fileUrl + mediaType); chỉ giữ địa chỉ dạng chuỗi
+        const rawMedia: any[] = Array.isArray(postData.mediaList)
+          ? postData.mediaList
           : Array.isArray(postData.media)
-          ? postData.media.map((m: any) => m.mediaUrl || m.url || m)
+          ? postData.media
           : Array.isArray(postData.mediaUrls)
           ? postData.mediaUrls
           : []
+        const media: { url: string; type: string }[] = rawMedia
+          .map((m: any) => {
+            const url = typeof m === 'string' ? m : m?.fileUrl || m?.mediaUrl || m?.url
+            const type = typeof m === 'string' ? guessMediaType(m) : String(m?.mediaType || guessMediaType(url || ''))
+            return { url, type }
+          })
+          .filter((m: any): m is { url: string; type: string } => typeof m.url === 'string' && m.url.length > 0)
+        const mediaList: string[] = media.map((m) => m.url)
 
         return {
           id: postData.id,
@@ -204,6 +249,7 @@ export const reportService = {
           commentCount: postData.commentCount ?? 0,
           shareCount: postData.shareCount ?? 0,
           mediaUrls: mediaList,
+          media,
           createdAt: postData.createdAt,
           author: authorData
             ? {

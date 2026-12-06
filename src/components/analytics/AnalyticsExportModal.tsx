@@ -10,14 +10,12 @@ import {
   ActivityHeatmapData,
   TrendingHashtag,
   DemographicsData,
-  TimeRange,
 } from '../../types/analytics'
 import { DashboardStats } from '../../types/dashboard'
 
 interface AnalyticsExportModalProps {
   isOpen: boolean
   onClose: () => void
-  timeRange: TimeRange
   heatmap: ActivityHeatmapData | null
   trends: TrendingHashtag[]
   demographics: DemographicsData | null
@@ -27,7 +25,6 @@ interface AnalyticsExportModalProps {
 export const AnalyticsExportModal: React.FC<AnalyticsExportModalProps> = ({
   isOpen,
   onClose,
-  timeRange,
   heatmap,
   trends,
   demographics,
@@ -39,7 +36,6 @@ export const AnalyticsExportModal: React.FC<AnalyticsExportModalProps> = ({
     const rows = [
       ['BÁO CÁO PHÂN TÍCH XU HƯỚNG & HOẠT ĐỘNG MẠNG XÃ HỘI'],
       ['Thời gian xuất:', new Date().toLocaleString('vi-VN')],
-      ['Khung thời gian:', timeRange === '24h' ? '24 Giờ qua' : timeRange === '7d' ? '7 Ngày gần nhất' : timeRange === '30d' ? '30 Ngày qua' : 'Quý hiện tại'],
       [''],
       ['I. CHỈ SỐ TỔNG QUAN'],
       ['Tổng người dùng:', stats?.totalUsers ?? 0],
@@ -136,15 +132,6 @@ export const AnalyticsExportModal: React.FC<AnalyticsExportModalProps> = ({
             <h4 className="text-sm font-black text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
               Báo Cáo Tổng Hợp Xu Hướng & Tương Tác
             </h4>
-            <span className="px-2 py-0.5 rounded-md bg-[#E7F3FF] dark:bg-[#0866FF]/20 text-[#0866FF] font-bold text-[11px]">
-              {timeRange === '24h'
-                ? '24 Giờ qua'
-                : timeRange === '7d'
-                ? '7 Ngày gần nhất'
-                : timeRange === '30d'
-                ? '30 Ngày qua'
-                : 'Quý này'}
-            </span>
           </div>
           <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
             Ngày lập báo cáo: {new Date().toLocaleDateString('vi-VN')} • Hệ thống Quản trị Mạng Xã Hội

@@ -4,7 +4,7 @@ import Modal from '../common/Modal'
 import Button from '../common/Button'
 import Avatar from '../common/Avatar'
 import Badge from '../common/Badge'
-import { ShieldBan, AlertTriangle, Clock, Lock, MessageSquareX, EyeOff, ShieldAlert } from 'lucide-react'
+import { ShieldBan } from 'lucide-react'
 
 export interface BanUserModalProps {
   user: User | null
@@ -97,26 +97,21 @@ export const BanUserModal: React.FC<BanUserModalProps> = ({
           </div>
         </div>
 
-        {/* Warning Callout */}
-        <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#fff8e1] dark:bg-[#f5c33b]/10 border border-[#f5c33b]/30 text-[#b78103] dark:text-[#f5c33b] text-xs">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            Hành động khóa sẽ ngay lập tức vô hiệu hóa phiên đăng nhập của người dùng. Tài khoản sẽ không thể đăng bài, bình luận hoặc nhắn tin.
-          </p>
-        </div>
+        <p className="text-xs text-[#65676b] dark:text-[#b0b3b8]">
+          Tài khoản sẽ bị đăng xuất ngay và không thể đăng bài, bình luận hay nhắn tin trong thời gian bị khóa.
+        </p>
 
         {/* Duration Selection */}
         <div>
-          <label className="block text-xs font-semibold text-[#050505] dark:text-[#e4e6eb] mb-1.5 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#0866ff]" />
-            <span>Thời hạn áp dụng khóa</span>
+          <label className="block text-xs font-semibold text-[#050505] dark:text-[#e4e6eb] mb-1.5">
+            Thời hạn khóa
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id: '1_DAY', label: '1 Ngày', desc: 'Cảnh cáo nhẹ' },
+              { id: '1_DAY', label: '1 Ngày', desc: 'Cảnh cáo' },
               { id: '7_DAYS', label: '7 Ngày', desc: '1 Tuần' },
               { id: '30_DAYS', label: '30 Ngày', desc: '1 Tháng' },
-              { id: 'PERMANENT', label: 'Vĩnh Viễn', desc: 'Khóa hoàn toàn' },
+              { id: 'PERMANENT', label: 'Vĩnh Viễn', desc: 'Không hết hạn' },
             ].map((d) => (
               <button
                 key={d.id}
@@ -137,9 +132,8 @@ export const BanUserModal: React.FC<BanUserModalProps> = ({
 
         {/* Preset Reasons */}
         <div>
-          <label className="block text-xs font-semibold text-[#050505] dark:text-[#e4e6eb] mb-1.5 flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#fa383e]" />
-            <span>Lý do vi phạm chính</span>
+          <label className="block text-xs font-semibold text-[#050505] dark:text-[#e4e6eb] mb-1.5">
+            Lý do khóa
           </label>
           <select
             value={preset}
@@ -158,31 +152,15 @@ export const BanUserModal: React.FC<BanUserModalProps> = ({
         {/* Custom Reason Note */}
         <div>
           <label className="block text-xs font-semibold text-[#050505] dark:text-[#e4e6eb] mb-1.5">
-            Ghi chú chi tiết (Lưu vào Audit Log)
+            Ghi chú (không bắt buộc)
           </label>
           <textarea
             rows={2}
-            placeholder="Nhập chi tiết căn cứ và bằng chứng vi phạm để đối soát sau này..."
+            placeholder="Căn cứ hoặc bằng chứng vi phạm..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             className="w-full bg-[#f0f2f5] dark:bg-[#3a3b3c]/50 text-xs text-[#050505] dark:text-[#e4e6eb] p-2.5 rounded-xl border border-[#e4e6eb] dark:border-[#393a3b] outline-none focus:border-[#0866ff] focus:ring-2 focus:ring-[#0866ff]/20 resize-none"
           />
-        </div>
-
-        {/* Restriction Impacts */}
-        <div className="p-3 bg-[#f0f2f5] dark:bg-[#18191a] rounded-2xl border border-[#e4e6eb] dark:border-[#393a3b] space-y-1.5 text-[11px] text-[#65676b] dark:text-[#b0b3b8]">
-          <div className="flex items-center gap-1.5">
-            <Lock className="w-3 h-3 text-[#fa383e]" />
-            <span>Thu hồi Access Token & Refresh Token ngay lập tức</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <MessageSquareX className="w-3 h-3 text-[#fa383e]" />
-            <span>Vô hiệu hóa quyền tạo bài viết, gửi tin nhắn & bình luận</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <EyeOff className="w-3 h-3 text-[#fa383e]" />
-            <span>Tạm ẩn trang cá nhân khỏi công cụ tìm kiếm cộng đồng</span>
-          </div>
         </div>
       </div>
     </Modal>

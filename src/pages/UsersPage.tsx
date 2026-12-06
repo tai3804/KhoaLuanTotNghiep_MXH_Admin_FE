@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
-import { Download, UserPlus, Bell, ShieldBan, X, KeyRound, CheckSquare } from 'lucide-react'
+import { Download, UserPlus, Bell, ShieldBan, X, CheckSquare } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../store'
 import {
   setUsers,
@@ -22,7 +22,6 @@ import Pagination from '../components/common/Pagination'
 import Button from '../components/common/Button'
 import CreateUserModal from '../components/users/CreateUserModal'
 import ChangeRoleModal from '../components/users/ChangeRoleModal'
-import ResetPasswordModal from '../components/users/ResetPasswordModal'
 import SendNotificationModal from '../components/users/SendNotificationModal'
 import UserPageHeader from '../components/users/UserPageHeader'
 import UserBulkActionBar from '../components/users/UserBulkActionBar'
@@ -38,7 +37,6 @@ export const UsersPage: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [unbanTarget, setUnbanTarget] = useState<User | null>(null)
   const [roleTarget, setRoleTarget] = useState<User | null>(null)
-  const [resetPasswordTarget, setResetPasswordTarget] = useState<User | null>(null)
   const [notificationTarget, setNotificationTarget] = useState<User | null>(null)
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -71,7 +69,8 @@ export const UsersPage: React.FC = () => {
         filter.searchQuery === '' ||
         u.fullName.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
         u.username.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
-        u.email.toLowerCase().includes(filter.searchQuery.toLowerCase())
+        u.email.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
+        String(u.id).toLowerCase().includes(filter.searchQuery.trim().toLowerCase())
 
       const matchesStatus =
         !filter.status ||
@@ -265,31 +264,6 @@ export const UsersPage: React.FC = () => {
     }
   }
 
-  const handleResetPasswordConfirm = async (userId: string, newPass: string) => {
-    dispatch(setActionLoading(true))
-    try {
-      await userService.resetPassword(userId, newPass)
-      dispatch(
-        addToast({
-          type: 'success',
-          title: 'Đặt lại mật khẩu thành công',
-          message: 'Mật khẩu mới đã được cập nhật và các phiên cũ đã bị thu hồi.',
-        })
-      )
-      setResetPasswordTarget(null)
-    } catch {
-      dispatch(
-        addToast({
-          type: 'error',
-          title: 'Thất bại',
-          message: 'Không thể đặt lại mật khẩu cho người dùng.',
-        })
-      )
-    } finally {
-      dispatch(setActionLoading(false))
-    }
-  }
-
   const handleRevokeSessions = async (user: User) => {
     if (currentUser && String(currentUser.id) === String(user.id)) {
       dispatch(
@@ -434,7 +408,6 @@ export const UsersPage: React.FC = () => {
           setIsBanModalOpen(true)
         }}
         onUnbanClick={(user) => setUnbanTarget(user)}
-        onResetPasswordClick={(user) => setResetPasswordTarget(user)}
         onSendNotificationClick={(user) => setNotificationTarget(user)}
         onRevokeSessionsClick={handleRevokeSessions}
       />
@@ -470,24 +443,11 @@ export const UsersPage: React.FC = () => {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         onRoleChange={handleRoleChange}
-        onResetPassword={(u) => {
-          setIsDetailOpen(false)
-          setResetPasswordTarget(u)
-        }}
         onRevokeSessions={handleRevokeSessions}
         onSendNotification={(u) => {
           setIsDetailOpen(false)
           setNotificationTarget(u)
         }}
-      />
-
-      {/* Reset Password Modal */}
-      <ResetPasswordModal
-        user={resetPasswordTarget}
-        isOpen={!!resetPasswordTarget}
-        isLoading={actionLoading}
-        onClose={() => setResetPasswordTarget(null)}
-        onConfirm={handleResetPasswordConfirm}
       />
 
       {/* Send Notification Modal (Single User) */}

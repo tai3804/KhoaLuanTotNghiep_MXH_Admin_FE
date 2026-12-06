@@ -24,7 +24,6 @@ import {
   Share2,
   ShieldAlert,
   Info,
-  KeyRound,
   Bell,
   LogOut
 } from 'lucide-react'
@@ -35,7 +34,6 @@ export interface UserDetailModalProps {
   isOpen: boolean
   onClose: () => void
   onRoleChange?: (userId: string, newRole: string) => Promise<void>
-  onResetPassword?: (user: User) => void
   onRevokeSessions?: (user: User) => void
   onSendNotification?: (user: User) => void
 }
@@ -45,7 +43,6 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
   isOpen,
   onClose,
   onRoleChange,
-  onResetPassword,
   onRevokeSessions,
   onSendNotification,
 }) => {
@@ -222,6 +219,8 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
           </button>
         </div>
 
+        {/* Vùng nội dung tab cao cố định để đổi tab không làm cửa sổ co giãn */}
+        <div className="h-[340px] overflow-y-auto pr-1">
         {/* Tab 1: Profile & Personal Details */}
         {activeTab === 'profile' && (
           <div className="space-y-4">
@@ -449,18 +448,6 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                   Thao tác Quản trị & Bảo mật
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {onResetPassword && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onResetPassword(user)}
-                      className="justify-center border-[#0866ff]/30 text-[#0866ff] dark:text-[#2d88ff] hover:bg-[#e7f3ff] dark:hover:bg-[#0866ff]/20"
-                      leftIcon={<KeyRound className="w-3.5 h-3.5" />}
-                    >
-                      Đặt lại mật khẩu
-                    </Button>
-                  )}
-
                   {onSendNotification && (
                     <Button
                       variant="outline"
@@ -551,6 +538,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
     </Modal>
   )

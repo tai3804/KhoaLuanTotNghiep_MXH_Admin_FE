@@ -31,6 +31,9 @@ export interface Report {
   resolvedAt?: string
   resolvedBy?: string
   resolutionNotes?: string
+  /** Người báo cáo yêu cầu xem xét lại quyết định (báo cáo được mở lại ở trạng thái chờ xử lý) */
+  appealMessage?: string
+  appealedAt?: string
   targetData?: any // Populated snapshot or preview of reported content
 }
 
@@ -38,6 +41,7 @@ export interface ReportFilter {
   targetType?: ReportTargetType | 'ALL'
   status?: ReportStatus | 'ALL'
   reason?: string
+  searchQuery?: string
   page: number
   limit: number
 }

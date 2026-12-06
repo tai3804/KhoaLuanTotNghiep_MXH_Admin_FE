@@ -13,6 +13,8 @@ export interface AiModerationLog {
   extractedKeywords?: string
   isFallback: boolean
   createdAt: string
+  overriddenAt?: string | null
+  overriddenBy?: string | null
 }
 
 export interface AiStats {

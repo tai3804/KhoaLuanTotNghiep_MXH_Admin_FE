@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Flame, Clock, Sparkles, Calendar, Zap } from 'lucide-react'
+import { Flame, Zap } from 'lucide-react'
 import { ActivityHeatmapData } from '../../types/analytics'
 
 interface ActivityHeatmapProps {
@@ -50,7 +50,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
   }
 
   return (
-    <div className="bg-white dark:bg-[#242526] rounded-2xl border border-[#E4E6EB] dark:border-[#393A3B] p-6 shadow-xs space-y-6">
+    <div className="bg-white dark:bg-[#242526] rounded-2xl border border-[#E4E6EB] dark:border-[#393A3B] p-6 shadow-xs space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -59,7 +59,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
               <Flame className="w-4 h-4" />
             </div>
             <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Bản Đồ Nhiệt Tương Tác & Khung Giờ Vàng (Peak Hours Heatmap)
+              Bản Đồ Nhiệt Hoạt Động & Khung Giờ Cao Điểm
             </h3>
           </div>
           <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1">
@@ -77,7 +77,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
             <span className="w-3.5 h-3.5 rounded-sm bg-[#0866FF]/80" />
             <span className="w-3.5 h-3.5 rounded-sm bg-[#0866FF]" />
           </div>
-          <span className="text-[#0866FF] font-bold">Rất cao (Giờ Vàng)</span>
+          <span className="text-[#0866FF] font-bold">Rất cao</span>
         </div>
       </div>
 
@@ -145,58 +145,6 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({
             💡 Rê chuột lên các ô trên bản đồ nhiệt để xem số liệu chi tiết từng khung giờ.
           </span>
         )}
-      </div>
-
-      {/* AI Telemetry Insights */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-        <div className="p-4 rounded-xl bg-[#E7F3FF]/60 dark:bg-[#0866FF]/10 border border-[#0866FF]/20 flex items-start gap-3">
-          <Clock className="w-5 h-5 text-[#0866FF] mt-0.5 shrink-0" />
-          <div>
-            <h4 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Khung Giờ Cao Điểm
-            </h4>
-            <p className="text-base font-black text-[#0866FF] mt-0.5">
-              {data.peakTimeRange}
-            </p>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
-              Chiếm <span className="font-bold text-[#0866FF]">{data.eveningActivityRatio}%</span> hoạt động cả ngày
-            </p>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/40 border border-[#E4E6EB] dark:border-[#393A3B] flex items-start gap-3">
-          <Calendar className="w-5 h-5 text-[#65676B] dark:text-[#B0B3B8] mt-0.5 shrink-0" />
-          <div>
-            <h4 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Ngày Bùng Nổ Nhất
-            </h4>
-            <p className="text-base font-black text-[#050505] dark:text-[#E4E6EB] mt-0.5">
-              {data.peakDay || 'Chưa xác định'}
-            </p>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
-              {data.totalWeeklyInteractions > 0
-                ? `Tổng ${data.totalWeeklyInteractions.toLocaleString()} lượt tương tác trong tuần`
-                : 'Chưa có đủ dữ liệu tương tác'}
-            </p>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-500/20 flex items-start gap-3">
-          <Sparkles className="w-5 h-5 text-[#31A24C] mt-0.5 shrink-0" />
-          <div>
-            <h4 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Khuyến Nghị Tối Ưu
-            </h4>
-            <p className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
-              {data.peakTimeRange && data.peakTimeRange !== '--:--'
-                ? `Đăng bài vào khung ${data.peakTimeRange}`
-                : 'Thu thập thêm dữ liệu khung giờ'}
-            </p>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
-              Giúp tối đa hóa lượt xem và tương tác của thành viên
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   )

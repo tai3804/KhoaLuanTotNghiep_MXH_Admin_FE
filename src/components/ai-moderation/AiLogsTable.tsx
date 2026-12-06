@@ -1,6 +1,9 @@
 import React from 'react'
 import { AiModerationLog } from '../../types/ai'
 import Pagination from '../common/Pagination'
+import { Eye, Undo2, Search, Copy, Check } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { canUndoAiAction } from './AiLogDetailModal'
 
 interface Props {
   logs: AiModerationLog[]
@@ -9,6 +12,10 @@ interface Props {
   totalPages: number
   totalElements: number
   onPageChange: (page: number) => void
+  onView: (log: AiModerationLog) => void
+  onUndo: (log: AiModerationLog) => void
+  filter: { action: string; severity: string; targetType: string; q: string }
+  onFilterChange: (filter: { action: string; severity: string; targetType: string; q: string }) => void
 }
 
 const getActionBadgeClass = (action: string) => {
@@ -17,6 +24,7 @@ const getActionBadgeClass = (action: string) => {
       return 'bg-[#FEE2E2] text-[#FA383E] dark:bg-[#FA383E]/20'
     case 'AUTO_HIDE':
       return 'bg-[#FFEDD5] text-[#EA580C] dark:bg-[#EA580C]/20'
+    case 'FLAGGED_FOR_REVIEW':
     case 'WARN_USER':
       return 'bg-[#FEF3C7] text-[#B78103] dark:bg-[#F5C33B]/20 dark:text-[#F5C33B]'
     case 'ALLOW':
@@ -46,7 +54,30 @@ export const AiLogsTable: React.FC<Props> = ({
   totalPages,
   totalElements,
   onPageChange,
+  onView,
+  onUndo,
+  filter,
+  onFilterChange,
 }) => {
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const copyId = (id: string) => {
+    navigator.clipboard.writeText(id)
+    setCopiedId(id)
+    setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500)
+  }
+  const filterActive = !!(filter.action || filter.severity || filter.targetType || filter.q)
+  // Ô tìm gõ tới đâu gọi lọc sau 400ms để không bắn API theo từng phím
+  const [search, setSearch] = useState(filter.q)
+  const filterRef = useRef(filter)
+  filterRef.current = filter
+  useEffect(() => {
+    if (search.trim() === filterRef.current.q) return
+    const t = setTimeout(() => onFilterChange({ ...filterRef.current, q: search.trim() }), 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search])
+  const selectCls =
+    'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] px-3 py-2 rounded-xl border border-[#E4E6EB] dark:border-[#393A3B] outline-none focus:border-[#0866FF] transition-all cursor-pointer'
   return (
     <div className="bg-white dark:bg-[#242526] rounded-2xl border border-[#E4E6EB] dark:border-[#393A3B] shadow-xs overflow-hidden">
       <div className="p-5 border-b border-[#E4E6EB] dark:border-[#393A3B] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
@@ -63,7 +94,52 @@ export const AiLogsTable: React.FC<Props> = ({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-3 border-b border-[#E4E6EB] dark:border-[#393A3B]">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm nội dung, lý do, từ nhạy cảm..."
+            className="pl-9 pr-3 py-2 w-64 text-xs font-semibold rounded-xl border border-[#E4E6EB] dark:border-[#393A3B] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] outline-none focus:border-[#0866FF]"
+          />
+        </div>
+        <select value={filter.action} onChange={(e) => onFilterChange({ ...filter, action: e.target.value })} className={selectCls}>
+          <option value="">Mọi hành động AI</option>
+          <option value="ALLOW">Cho phép (ALLOW)</option>
+          <option value="WARN_USER">Cảnh báo (WARN_USER)</option>
+          <option value="FLAGGED_FOR_REVIEW">Chờ duyệt (FLAGGED_FOR_REVIEW)</option>
+          <option value="AUTO_HIDE">Tự ẩn (AUTO_HIDE)</option>
+          <option value="DELETE_POST">Xóa bài (DELETE_POST)</option>
+        </select>
+        <select value={filter.severity} onChange={(e) => onFilterChange({ ...filter, severity: e.target.value })} className={selectCls}>
+          <option value="">Mọi mức độ</option>
+          <option value="LOW">Thấp (LOW)</option>
+          <option value="MEDIUM">Trung bình (MEDIUM)</option>
+          <option value="HIGH">Cao (HIGH)</option>
+          <option value="CRITICAL">Nghiêm trọng (CRITICAL)</option>
+        </select>
+        <select value={filter.targetType} onChange={(e) => onFilterChange({ ...filter, targetType: e.target.value })} className={selectCls}>
+          <option value="">Mọi đối tượng</option>
+          <option value="POST">Bài viết</option>
+          <option value="COMMENT">Bình luận</option>
+          <option value="USER">Người dùng</option>
+        </select>
+        {filterActive && (
+          <button
+            onClick={() => {
+              setSearch('')
+              onFilterChange({ action: '', severity: '', targetType: '', q: '' })
+            }}
+            className="px-3 py-2 rounded-xl text-xs font-semibold text-[#fa383e] bg-[#ffebe8] dark:bg-[#fa383e]/15 hover:bg-[#ffd9d4] transition-all cursor-pointer"
+          >
+            Xóa lọc
+          </button>
+        )}
+      </div>
+
+      <div className={`overflow-x-auto min-h-[640px] transition-opacity ${isLoading && logs.length > 0 ? 'opacity-50 pointer-events-none' : ''}`}>
         <table className="w-full text-left text-sm text-[#050505] dark:text-[#E4E6EB]">
           <thead className="bg-[#F0F2F5]/80 dark:bg-[#18191A]/80 text-[11px] uppercase font-bold text-[#65676B] dark:text-[#B0B3B8] border-b border-[#E4E6EB] dark:border-[#393A3B]">
             <tr>
@@ -74,19 +150,20 @@ export const AiLogsTable: React.FC<Props> = ({
               <th className="px-5 py-3.5">Hành động AI</th>
               <th className="px-5 py-3.5">Lý do xử lý</th>
               <th className="px-5 py-3.5 text-right">Thời gian</th>
+              <th className="px-5 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#393A3B]">
-            {isLoading ? (
+            {isLoading && logs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-5 py-8 text-center text-[#65676B] dark:text-[#B0B3B8]">
+                <td colSpan={8} className="px-5 py-8 text-center text-[#65676B] dark:text-[#B0B3B8]">
                   Đang tải dữ liệu nhật ký...
                 </td>
               </tr>
             ) : logs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-5 py-8 text-center text-[#65676B] dark:text-[#B0B3B8]">
-                  Chưa có nhật ký kiểm duyệt nào được ghi nhận.
+                <td colSpan={8} className="px-5 py-8 text-center text-[#65676B] dark:text-[#B0B3B8]">
+                  {filterActive ? 'Không có bản ghi nào khớp bộ lọc.' : 'Chưa có nhật ký kiểm duyệt nào được ghi nhận.'}
                 </td>
               </tr>
             ) : (
@@ -101,8 +178,23 @@ export const AiLogsTable: React.FC<Props> = ({
                       <div className="font-mono text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
                         {log.targetType}
                       </div>
-                      <div className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8] truncate max-w-[120px]">
-                        ID: {log.targetId ? String(log.targetId).substring(0, 8) + '...' : '-'}
+                      <div className="flex items-center gap-1 font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                        <span>ID: {log.targetId ? String(log.targetId).substring(0, 8) + '...' : '-'}</span>
+                        {log.targetId && (
+                          <button
+                            type="button"
+                            onClick={() => copyId(String(log.targetId))}
+                            title="Sao chép ID đầy đủ"
+                            aria-label="Sao chép ID đầy đủ"
+                            className="p-0.5 rounded hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] hover:text-[#0866FF] transition-colors cursor-pointer"
+                          >
+                            {copiedId === String(log.targetId) ? (
+                              <Check className="w-3 h-3 text-[#31A24C]" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className="px-5 py-3.5 max-w-xs">
@@ -165,6 +257,30 @@ export const AiLogsTable: React.FC<Props> = ({
                     </td>
                     <td className="px-5 py-3.5 text-right text-xs text-[#65676B] dark:text-[#B0B3B8] whitespace-nowrap">
                       {log.createdAt ? new Date(log.createdAt).toLocaleString('vi-VN') : '-'}
+                    </td>
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => onView(log)}
+                          title="Xem chi tiết"
+                          aria-label="Xem chi tiết"
+                          className="p-1.5 rounded-lg text-[#0866FF] dark:text-[#2D88FF] bg-[#E7F3FF] dark:bg-[#0866FF]/15 hover:bg-[#D0E4FF] transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        {canUndoAiAction(log) ? (
+                          <button
+                            onClick={() => onUndo(log)}
+                            title="Hoàn tác quyết định của AI"
+                            aria-label="Hoàn tác quyết định của AI"
+                            className="p-1.5 rounded-lg text-[#FA383E] bg-[#FEE2E2] dark:bg-[#FA383E]/15 hover:bg-[#FECACA] transition-colors cursor-pointer"
+                          >
+                            <Undo2 className="w-4 h-4" />
+                          </button>
+                        ) : log.overriddenAt ? (
+                          <span className="text-[11px] font-semibold text-[#31A24C]">Đã hoàn tác</span>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 )

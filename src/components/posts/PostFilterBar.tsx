@@ -17,7 +17,7 @@ export const PostFilterBar: React.FC<PostFilterBarProps> = ({
         <Search className="w-4 h-4 text-[#65676b] dark:text-[#b0b3b8] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
-          placeholder="Tìm kiếm nội dung bài viết, tác giả..."
+          placeholder="Tìm nội dung bài viết, tác giả hoặc ID..."
           value={filter.searchQuery}
           onChange={(e) => onChange({ searchQuery: e.target.value, page: 1 })}
           className="w-full bg-[#f0f2f5] dark:bg-[#3a3b3c]/50 text-xs text-[#050505] dark:text-[#e4e6eb] pl-10 pr-4 py-2.5 rounded-xl outline-none border border-[#e4e6eb] dark:border-[#393a3b] focus:border-[#0866ff] focus:ring-2 focus:ring-[#0866ff]/20 transition-all placeholder:text-[#65676b] dark:placeholder:text-[#b0b3b8]"

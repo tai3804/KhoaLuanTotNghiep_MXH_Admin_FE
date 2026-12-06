@@ -10,7 +10,6 @@ import {
   BookX,
   History,
   Sliders,
-  Cpu,
   ChartScatter,
 } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../../store'
@@ -73,7 +72,7 @@ export const Sidebar: React.FC = () => {
       },
       {
         to: '/reports',
-        label: 'Kiểm duyệt Báo cáo',
+        label: 'Kiểm duyệt',
         icon: <ShieldAlert className="w-5 h-5 shrink-0" />,
         badge: pendingReportsCount > 0 ? pendingReportsCount : undefined,
         roles: ['ADMIN', 'MODERATOR'],
@@ -88,12 +87,6 @@ export const Sidebar: React.FC = () => {
         to: '/blacklist',
         label: 'Từ điển từ cấm',
         icon: <BookX className="w-5 h-5 shrink-0" />,
-        roles: ['ADMIN', 'MODERATOR'],
-      },
-      {
-        to: '/ai-moderation',
-        label: 'Kiểm duyệt tự động AI',
-        icon: <Cpu className="w-5 h-5 shrink-0" />,
         roles: ['ADMIN', 'MODERATOR'],
       },
       {

@@ -126,7 +126,8 @@ export const SearchPage: React.FC = () => {
           u.fullName?.toLowerCase().includes(q) ||
           u.username?.toLowerCase().includes(q) ||
           u.email?.toLowerCase().includes(q) ||
-          u.phoneNumber?.toLowerCase().includes(q)
+          u.phoneNumber?.toLowerCase().includes(q) ||
+          String(u.id ?? '').toLowerCase().includes(q)
 
         const matchesStatus =
           statusFilter === 'ALL' ||
@@ -156,7 +157,8 @@ export const SearchPage: React.FC = () => {
           !q ||
           p.content?.toLowerCase().includes(q) ||
           p.author?.fullName?.toLowerCase().includes(q) ||
-          p.author?.username?.toLowerCase().includes(q)
+          p.author?.username?.toLowerCase().includes(q) ||
+          String(p.id ?? '').toLowerCase().includes(q)
 
         const matchesStatus =
           statusFilter === 'ALL' ||
@@ -215,7 +217,8 @@ export const SearchPage: React.FC = () => {
           g.name?.toLowerCase().includes(q) ||
           g.description?.toLowerCase().includes(q) ||
           g.owner?.fullName?.toLowerCase().includes(q) ||
-          g.owner?.username?.toLowerCase().includes(q)
+          g.owner?.username?.toLowerCase().includes(q) ||
+          String(g.id ?? '').toLowerCase().includes(q)
 
         const matchesStatus =
           statusFilter === 'ALL' ||

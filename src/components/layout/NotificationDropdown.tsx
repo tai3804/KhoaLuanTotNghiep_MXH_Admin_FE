@@ -55,6 +55,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   // Click outside listener
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // Bấm vào chính nút chuông thì để nút tự bật/tắt; nếu đóng ở đây thì sự kiện click ngay sau đó sẽ mở lại
+      if ((event.target as Element | null)?.closest?.('[data-notification-toggle]')) return
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         onClose()
       }

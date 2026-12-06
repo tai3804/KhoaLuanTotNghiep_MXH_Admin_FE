@@ -7,6 +7,9 @@ import { Card } from '../components/interests/ui'
 import { InterestMap, interestService } from '../services/interestService'
 import { CachedUserProfile, userService } from '../services/userService'
 
+const FRESH_MS = 2 * 60 * 1000
+const mapCache = new Map<string, { at: number; map: InterestMap; profile: CachedUserProfile | null }>()
+
 /** /interests/:userId — sơ đồ phân tích xu hướng của một người dùng (tải một lần khi vào trang) */
 export const UserInterestPage: React.FC = () => {
   const { userId = '' } = useParams()
@@ -20,10 +23,19 @@ export const UserInterestPage: React.FC = () => {
     // React StrictMode chạy effect hai lần ở môi trường dev: chỉ gọi API một lần cho mỗi người dùng
     if (!userId || startedFor.current === userId) return
     startedFor.current = userId
-    setLoading(true)
     setError(null)
+    const cached = mapCache.get(userId)
+    if (cached) {
+      setData(cached.map)
+      setProfile(cached.profile)
+      setLoading(false)
+      if (Date.now() - cached.at < FRESH_MS) return
+    } else {
+      setLoading(true)
+    }
     Promise.all([interestService.getUserInterestMap(userId), userService.fetchUserProfile(userId)])
       .then(([map, prof]) => {
+        mapCache.set(userId, { at: Date.now(), map, profile: prof })
         setData(map)
         setProfile(prof)
       })

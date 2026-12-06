@@ -217,6 +217,7 @@ export const TopNavbar: React.FC = () => {
         {/* Notification Bell with Dropdown */}
         <div className="relative">
           <button
+            data-notification-toggle
             onClick={() => setIsNotificationOpen((prev) => !prev)}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               isNotificationOpen

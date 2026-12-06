@@ -4,7 +4,6 @@ import {
   ShieldBan,
   ShieldCheck,
   UserCog,
-  KeyRound,
   Bell,
   LogOut,
   Bot,
@@ -29,7 +28,6 @@ export interface UserTableProps {
   onBanClick: (user: User) => void
   onUnbanClick: (user: User) => void
   onRoleClick?: (user: User) => void
-  onResetPasswordClick?: (user: User) => void
   onSendNotificationClick?: (user: User) => void
   onRevokeSessionsClick?: (user: User) => void
 }
@@ -44,7 +42,6 @@ export const UserTable: React.FC<UserTableProps> = ({
   onBanClick,
   onUnbanClick,
   onRoleClick,
-  onResetPasswordClick,
   onSendNotificationClick,
   onRevokeSessionsClick,
 }) => {
@@ -212,7 +209,7 @@ export const UserTable: React.FC<UserTableProps> = ({
         )
 
         const rowIndex = index !== undefined ? index : users.findIndex((u) => u.id === user.id)
-        const isNearBottom = rowIndex > 0 && (rowIndex >= users.length - 2 || users.length <= 3)
+        const isNearBottom = rowIndex > 0 && (rowIndex >= users.length - 3 || users.length <= 3)
 
         return (
           <div className="flex items-center justify-end gap-1.5 relative">
@@ -231,42 +228,6 @@ export const UserTable: React.FC<UserTableProps> = ({
               </span>
             ) : (
               <>
-                {onRoleClick && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onRoleClick(user)}
-                    className="text-[#0866ff] hover:text-[#0866ff] border-[#0866ff]/30 hover:bg-[#e7f3ff] dark:hover:bg-[#0866ff]/20"
-                    title="Phân quyền vai trò"
-                    aria-label="Phân quyền vai trò"
-                  >
-                    <UserCog className="w-3.5 h-3.5" />
-                  </Button>
-                )}
-
-                {isBanned ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onUnbanClick(user)}
-                    className="text-[#31a24c] hover:text-[#31a24c] border-[#31a24c]/30 hover:bg-[#e7f8ed] dark:hover:bg-[#31a24c]/20"
-                    title="Mở khóa tài khoản"
-                    aria-label="Mở khóa tài khoản"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                  </Button>
-                ) : (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => onBanClick(user)}
-                    title="Khóa tài khoản"
-                    aria-label="Khóa tài khoản"
-                  >
-                    <ShieldBan className="w-3.5 h-3.5" />
-                  </Button>
-                )}
-
                 {/* More actions dropdown toggle */}
                 <div className="relative inline-block text-left">
                   <button
@@ -301,18 +262,18 @@ export const UserTable: React.FC<UserTableProps> = ({
                             : 'top-full mt-1.5 origin-top-right'
                         }`}
                       >
-                        {onResetPasswordClick && (
+                        {onRoleClick && (
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation()
                               setActiveMenuUserId(null)
-                              onResetPasswordClick(user)
+                              onRoleClick(user)
                             }}
                             className="w-full text-left px-3 py-2.5 flex items-center gap-2.5 hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] text-[#050505] dark:text-[#e4e6eb] font-semibold transition-colors cursor-pointer"
                           >
-                            <KeyRound className="w-4 h-4 text-[#0866ff]" />
-                            <span>Đặt lại mật khẩu</span>
+                            <UserCog className="w-4 h-4 text-[#0866ff]" />
+                            <span>Phân quyền vai trò</span>
                           </button>
                         )}
 
@@ -343,6 +304,35 @@ export const UserTable: React.FC<UserTableProps> = ({
                           >
                             <LogOut className="w-4 h-4 text-[#fa383e]" />
                             <span>Cưỡng chế đăng xuất</span>
+                          </button>
+                        )}
+
+                        <div className="my-1 border-t border-[#e4e6eb] dark:border-[#393a3b]" />
+                        {isBanned ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setActiveMenuUserId(null)
+                              onUnbanClick(user)
+                            }}
+                            className="w-full text-left px-3 py-2.5 flex items-center gap-2.5 hover:bg-[#e7f8ed] dark:hover:bg-[#31a24c]/20 text-[#31a24c] font-semibold transition-colors cursor-pointer"
+                          >
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>Mở khóa tài khoản</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setActiveMenuUserId(null)
+                              onBanClick(user)
+                            }}
+                            className="w-full text-left px-3 py-2.5 flex items-center gap-2.5 hover:bg-[#ffebe8] dark:hover:bg-[#fa383e]/20 text-[#fa383e] font-semibold transition-colors cursor-pointer"
+                          >
+                            <ShieldBan className="w-4 h-4" />
+                            <span>Khóa tài khoản</span>
                           </button>
                         )}
                       </div>

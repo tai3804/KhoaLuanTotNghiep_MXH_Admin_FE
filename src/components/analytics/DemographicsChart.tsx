@@ -1,10 +1,7 @@
 import React from 'react'
 import {
   Users2,
-  ShieldCheck,
   Users,
-  Activity,
-  UserCheck,
 } from 'lucide-react'
 import { DemographicsData } from '../../types/analytics'
 
@@ -75,24 +72,6 @@ export const DemographicsChart: React.FC<DemographicsChartProps> = ({
             </div>
           ))}
         </div>
-
-        {/* Status Breakdown */}
-        <div className="pt-3 border-t border-[#E4E6EB] dark:border-[#393A3B]">
-          <p className="text-[11px] font-bold text-[#65676B] dark:text-[#B0B3B8] uppercase tracking-wider mb-2">
-            Trạng Thái Tài Khoản
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(data.browserDistribution || {}).map(([statusName, pct]) => (
-              <span
-                key={statusName}
-                className="px-2.5 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#E4E6EB] dark:border-[#393A3B] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#31A24C]" />
-                {statusName}: <span className="font-bold text-[#0866FF] dark:text-[#2D88FF]">{pct}%</span>
-              </span>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Demographics & Age Groups */}
@@ -138,28 +117,6 @@ export const DemographicsChart: React.FC<DemographicsChartProps> = ({
               </div>
             )
           })}
-        </div>
-
-        {/* Real User Stats */}
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#E4E6EB] dark:border-[#393A3B]">
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <p className="text-[11px] font-bold text-[#31A24C] flex items-center gap-1">
-              <UserCheck className="w-3.5 h-3.5" />
-              Tỷ lệ tài khoản hoạt động
-            </p>
-            <p className="text-lg font-black text-[#31A24C] mt-0.5">
-              {data.averageRetentionRate}%
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-[#E7F3FF] dark:bg-[#0866FF]/10 border border-[#0866FF]/20">
-            <p className="text-[11px] font-bold text-[#0866FF] flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5" />
-              Tỷ lệ đang Online
-            </p>
-            <p className="text-lg font-black text-[#0866FF] mt-0.5">
-              {data.dailyActiveRatio}%
-            </p>
-          </div>
         </div>
       </div>
     </div>

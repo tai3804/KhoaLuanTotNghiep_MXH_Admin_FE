@@ -17,7 +17,8 @@ const initialState: ReportState = {
   selectedReport: null,
   filter: {
     targetType: 'ALL',
-    status: 'ALL',
+    status: 'PENDING',
+    searchQuery: '',
     page: 1,
     limit: 10,
   },

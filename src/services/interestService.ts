@@ -61,15 +61,29 @@ export interface InterestTrailPoint {
   query: string | null;
 }
 
+/** Mã lý do do thuật toán xếp hạng bảng tin trả về */
+export type RecommendReason =
+  | 'friend' | 'following' | 'group' | 'interacted' | 'collaborative' | 'content' | 'popular' | 'recent' | 'search';
+
+/** Một bài ở đầu bảng tin "Tất cả" của người dùng, lấy thẳng từ kết quả xếp hạng thật (cùng thứ hạng, điểm và lý do) */
 export interface InterestRecommendation {
   id: string;
   snippet: string;
-  similarity: number;
+  /** thứ hạng thật trong bảng tin (1 = đầu bảng tin) */
+  rank: number;
+  /** điểm xếp hạng của bảng tin */
+  score: number;
+  reason: RecommendReason;
+  /** câu tìm kiếm khi reason = search */
+  query: string | null;
+  /** độ giống (cosine) với vector sở thích; null khi chưa có hồ sơ hoặc bài chưa có vector */
+  similarity: number | null;
+  /** mức cộng điểm nội dung (0..1) suy ra từ độ giống */
   boost: number;
   topic: number;
-  /** SEARCH: gần câu tìm gần nhất (24 giờ); INTEREST: gần vector sở thích */
-  source: 'SEARCH' | 'INTEREST';
-  query: string | null;
+  /** toạ độ trên mặt phẳng PCA; null nếu bài chưa có vector */
+  x: number | null;
+  y: number | null;
 }
 
 export interface InterestMap {

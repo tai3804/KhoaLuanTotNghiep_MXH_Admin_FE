@@ -12,11 +12,13 @@ import DashboardMetrics from '../components/dashboard/DashboardMetrics'
 import AnalyticsCharts from '../components/dashboard/AnalyticsCharts'
 import CategoryPieChart from '../components/dashboard/CategoryPieChart'
 import RecentActivity from '../components/dashboard/RecentActivity'
+import TodoPanel from '../components/dashboard/TodoPanel'
+import InteractionChart from '../components/dashboard/InteractionChart'
 import { DashboardSkeleton } from '../components/common/Skeleton'
 
 export const DashboardPage: React.FC = () => {
   const dispatch = useAppDispatch()
-  const { stats, userGrowth, reportCategories, isLoading } = useAppSelector(
+  const { stats, userGrowth, interactions, reportCategories, isLoading } = useAppSelector(
     (state) => state.dashboard
   )
   const reports = useAppSelector((state) => state.report.reports)
@@ -86,6 +88,16 @@ export const DashboardPage: React.FC = () => {
 
       {/* KPI Stat Cards */}
       <DashboardMetrics stats={stats} isLoading={isLoading} />
+
+      {/* Hoạt động nội dung theo ngày + việc cần xử lý */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <InteractionChart data={interactions} />
+        </div>
+        <div>
+          <TodoPanel stats={stats} reports={reports} />
+        </div>
+      </div>
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Layers,
   ArrowUpRight,
+  X,
 } from 'lucide-react'
 import { TrendingHashtag } from '../../types/analytics'
 import Badge from '../common/Badge'
@@ -28,6 +29,13 @@ export const TrendingHashtags: React.FC<TrendingHashtagsProps> = ({
     'ALL',
     ...Array.from(new Set(hashtags.map((h) => h.category))),
   ]
+
+  const showCategoryPills = categories.length > 2
+  const filterActive = search.trim() !== '' || selectedCategory !== 'ALL'
+  const clearFilters = () => {
+    setSearch('')
+    setSelectedCategory('ALL')
+  }
 
   const filteredHashtags = hashtags.filter((item) => {
     const matchesSearch =
@@ -86,7 +94,7 @@ export const TrendingHashtags: React.FC<TrendingHashtagsProps> = ({
               <TrendingUp className="w-4 h-4" />
             </div>
             <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Xu Hướng & Hashtag Thịnh Hành (Trending Topics)
+              Hashtag Thịnh Hành
             </h3>
           </div>
           <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1">
@@ -107,25 +115,39 @@ export const TrendingHashtags: React.FC<TrendingHashtagsProps> = ({
         </div>
       </div>
 
-      {/* Category Pills Filter */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-1 shrink-0 mr-1">
-          <Layers className="w-3.5 h-3.5" /> Chủ đề:
-        </span>
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-              selectedCategory === cat
-                ? 'bg-[#0866FF] text-white shadow-xs'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
-            }`}
-          >
-            {cat === 'ALL' ? 'Tất cả' : cat}
-          </button>
-        ))}
-      </div>
+      {/* Bộ lọc chủ đề (chỉ hiện khi có từ 2 chủ đề trở lên) và nút xóa lọc */}
+      {(showCategoryPills || filterActive) && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {showCategoryPills && (
+            <>
+              <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-1 shrink-0 mr-1">
+                <Layers className="w-3.5 h-3.5" /> Chủ đề:
+              </span>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                    selectedCategory === cat
+                      ? 'bg-[#0866FF] text-white shadow-xs'
+                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                  }`}
+                >
+                  {cat === 'ALL' ? 'Tất cả' : cat}
+                </button>
+              ))}
+            </>
+          )}
+          {filterActive && (
+            <button
+              onClick={clearFilters}
+              className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 text-[#fa383e] bg-[#ffebe8] dark:bg-[#fa383e]/15 hover:bg-[#ffd9d4] dark:hover:bg-[#fa383e]/25 transition-all cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" /> Xóa lọc
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Hashtag List */}
       <div className="overflow-x-auto">

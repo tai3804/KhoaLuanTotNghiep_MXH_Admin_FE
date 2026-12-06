@@ -186,10 +186,6 @@ export const userService = {
     await api.put(`/api/v1/admin/users/${userId}/role`, { role })
   },
 
-  resetPassword: async (userId: string, newPassword: string): Promise<void> => {
-    await api.put(`/api/v1/admin/users/${userId}/reset-password`, { newPassword })
-  },
-
   revokeSessions: async (userId: string): Promise<void> => {
     await api.put(`/api/v1/admin/users/${userId}/revoke-sessions`)
   },

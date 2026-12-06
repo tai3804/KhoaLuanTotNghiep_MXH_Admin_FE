@@ -17,6 +17,10 @@ import PostPreviewModal from '../components/posts/PostPreviewModal'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import Pagination from '../components/common/Pagination'
 
+// Lần tải gần nhất (ở mức module): quay lại trang trong thời gian ngắn thì dùng luôn dữ liệu trong store
+const FRESH_MS = 2 * 60 * 1000
+let lastFetchedAt = 0
+
 export const PostsPage: React.FC = () => {
   const dispatch = useAppDispatch()
   const { posts, selectedPost, filter, isLoading, actionLoading } =
@@ -26,19 +30,23 @@ export const PostsPage: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null)
 
   useEffect(() => {
+    if (posts.length > 0 && Date.now() - lastFetchedAt < FRESH_MS) return
     const fetchPosts = async () => {
-      dispatch(setLoading(true))
+      // Đã có dữ liệu thì làm mới ngầm, không hiện khung tải
+      if (posts.length === 0) dispatch(setLoading(true))
       try {
         const data = await postService.getAllPosts(1, 100)
         dispatch(setPosts({ posts: data }))
+        lastFetchedAt = Date.now()
       } catch (e) {
         console.error('Failed to load posts:', e)
-        dispatch(setPosts({ posts: [] }))
+        if (posts.length === 0) dispatch(setPosts({ posts: [] }))
       } finally {
         dispatch(setLoading(false))
       }
     }
     fetchPosts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch])
 
   const filteredPosts = useMemo(() => {
@@ -47,7 +55,8 @@ export const PostsPage: React.FC = () => {
         filter.searchQuery === '' ||
         p.content.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
         p.author?.fullName?.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
-        p.author?.username?.toLowerCase().includes(filter.searchQuery.toLowerCase())
+        p.author?.username?.toLowerCase().includes(filter.searchQuery.toLowerCase()) ||
+        String(p.id).toLowerCase().includes(filter.searchQuery.trim().toLowerCase())
 
       const matchesPrivacy =
         !filter.privacy ||

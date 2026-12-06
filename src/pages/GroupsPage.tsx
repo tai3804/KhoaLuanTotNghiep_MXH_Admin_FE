@@ -10,6 +10,7 @@ import { addToast } from '../store/slices/toastSlice'
 import { groupService } from '../services/groupService'
 import { Group } from '../types/group'
 import GroupTable from '../components/groups/GroupTable'
+import GroupDetailModal from '../components/groups/GroupDetailModal'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 
 export const GroupsPage: React.FC = () => {
@@ -18,6 +19,7 @@ export const GroupsPage: React.FC = () => {
     (state) => state.group
   )
   const [deleteTarget, setDeleteTarget] = useState<Group | null>(null)
+  const [viewTarget, setViewTarget] = useState<Group | null>(null)
 
   useEffect(() => {
     const fetchGroups = async () => {
@@ -80,8 +82,11 @@ export const GroupsPage: React.FC = () => {
       <GroupTable
         groups={groups}
         isLoading={isLoading}
+        onViewClick={(group) => setViewTarget(group)}
         onDeleteClick={(group) => setDeleteTarget(group)}
       />
+
+      <GroupDetailModal group={viewTarget} onClose={() => setViewTarget(null)} />
 
       <ConfirmDialog
         isOpen={!!deleteTarget}

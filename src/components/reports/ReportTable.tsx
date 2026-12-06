@@ -1,8 +1,9 @@
 import React from 'react'
-import { Eye, Gavel } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { Report } from '../../types/report'
 import DataTable, { Column } from '../common/DataTable'
 import Badge from '../common/Badge'
+import { reasonLabel, statusLabel } from './labels'
 import Button from '../common/Button'
 import Avatar from '../common/Avatar'
 import { userProfileCache } from '../../services/userService'
@@ -78,7 +79,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({
       cell: (report) => (
         <div>
           <Badge variant="danger" size="sm">
-            {report.reason}
+            {reasonLabel(report.reason)}
           </Badge>
           {report.description && (
             <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1 max-w-xs truncate">
@@ -121,9 +122,16 @@ export const ReportTable: React.FC<ReportTableProps> = ({
             ? 'success'
             : 'neutral'
         return (
-          <Badge variant={variant} size="sm" dot>
-            {report.status}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant={variant} size="sm" dot>
+              {statusLabel(report.status)}
+            </Badge>
+            {report.appealedAt && (
+              <Badge variant="info" size="sm">
+                Kháng nghị
+              </Badge>
+            )}
+          </div>
         )
       },
     },
@@ -147,7 +155,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({
             title={report.status === 'PENDING' ? 'Xem và xử lý báo cáo' : 'Xem lại báo cáo'}
             aria-label={report.status === 'PENDING' ? 'Xem và xử lý báo cáo' : 'Xem lại báo cáo'}
           >
-            {report.status === 'PENDING' ? <Gavel className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <Eye className="w-3.5 h-3.5" />
           </Button>
         </div>
       ),

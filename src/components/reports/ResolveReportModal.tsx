@@ -6,6 +6,8 @@ import Button from '../common/Button'
 import Badge from '../common/Badge'
 import Avatar from '../common/Avatar'
 import { getMediaUrl } from '../../utils/media'
+import { USER_WEB_URL } from '../interests/labels'
+import { reasonLabel, statusLabel, POST_STATUS_LABEL, TARGET_LABEL } from './labels'
 import {
   AlertTriangle,
   Trash2,
@@ -20,7 +22,11 @@ import {
   User as UserIcon,
   Calendar,
   Eye,
-  X
+  X,
+  Copy,
+  Check,
+  ExternalLink,
+  FileWarning,
 } from 'lucide-react'
 
 export interface ResolveReportModalProps {
@@ -38,21 +44,31 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
   onClose,
   onResolve,
 }) => {
-  const [deleteTarget, setDeleteTarget] = useState(true)
-  const [targetDetail, setTargetDetail] = useState<any>(null)
+  const [fetchedDetail, setTargetDetail] = useState<any>(null)
   const [isLoadingTarget, setIsLoadingTarget] = useState(false)
   const [previewMediaUrl, setPreviewMediaUrl] = useState<string | null>(null)
+  const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set())
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!isOpen || !report) {
       setTargetDetail(null)
       setPreviewMediaUrl(null)
+      setFailedMedia(new Set())
       return
     }
 
     // If report already has detailed targetData, use it
     if (report.targetData && typeof report.targetData === 'object' && Object.keys(report.targetData).length > 0) {
       setTargetDetail(report.targetData)
+      return
+    }
+
+    // Đã xem gần đây thì dùng ngay, không gọi API và không hiện vòng tải
+    const cached = reportService.peekTargetDetail(report.targetType, report.targetId)
+    if (cached) {
+      setTargetDetail(cached)
+      setIsLoadingTarget(false)
       return
     }
 
@@ -82,6 +98,9 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
 
   if (!report) return null
 
+  // Dùng ngay bản đã lưu (nếu có) ở chính lần vẽ đầu, để mở lại không nháy thông báo "không tìm thấy"
+  const targetDetail = fetchedDetail ?? reportService.peekTargetDetail(report.targetType, report.targetId)
+
   const renderPostPreview = () => {
     if (isLoadingTarget) {
       return (
@@ -106,7 +125,11 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
       )
     }
 
-    const mediaList: string[] = targetDetail.mediaUrls || targetDetail.mediaList || []
+    const media: { url: string; type: string }[] = Array.isArray(targetDetail.media)
+      ? targetDetail.media
+      : ((targetDetail.mediaUrls || []) as string[]).map((url) => ({ url, type: 'IMAGE' }))
+    const hasVideo = media.some((m) => m.type === 'VIDEO')
+    const markFailed = (url: string) => setFailedMedia((prev) => new Set(prev).add(url))
     const author = targetDetail.author || {}
 
     return (
@@ -154,8 +177,8 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
             </div>
           </div>
 
-          <Badge variant={targetDetail.status === 'DELETED' ? 'danger' : 'success'} size="sm">
-            {targetDetail.status || 'ACTIVE'}
+          <Badge variant={targetDetail.status === 'DELETED' || targetDetail.status === 'HIDDEN' ? 'danger' : 'success'} size="sm">
+            {POST_STATUS_LABEL[targetDetail.status] || targetDetail.status || 'Đang hiển thị'}
           </Badge>
         </div>
 
@@ -169,27 +192,49 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
             <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] italic">Bài viết không có văn bản mô tả.</p>
           )}
 
-          {/* Media Attachments Gallery */}
-          {mediaList.length > 0 && (
-            <div className="mt-3">
-              <div
-                className={`grid gap-2 rounded-xl overflow-hidden ${
-                  mediaList.length === 1
-                    ? 'grid-cols-1'
-                    : mediaList.length === 2
-                    ? 'grid-cols-2'
-                    : 'grid-cols-2 sm:grid-cols-3'
-                }`}
-              >
-                {mediaList.map((url, idx) => (
+          {/* Ảnh / video đính kèm */}
+          {media.length > 0 && (
+            <div
+              className={`mt-3 grid gap-2 ${
+                hasVideo || media.length === 1 ? 'grid-cols-1' : media.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+              }`}
+            >
+              {media.map((m, idx) =>
+                failedMedia.has(m.url) ? (
                   <div
                     key={idx}
-                    onClick={() => setPreviewMediaUrl(url)}
+                    className="p-4 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/40 border border-[#E4E6EB] dark:border-[#393A3B] flex items-center gap-3 text-xs text-[#65676B] dark:text-[#B0B3B8]"
+                  >
+                    <FileWarning className="w-5 h-5 shrink-0" />
+                    <span className="flex-1">Không tải được {m.type === 'VIDEO' ? 'video' : 'ảnh'} này trong trang quản trị.</span>
+                    <a
+                      href={getMediaUrl(m.url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-[#0866FF] dark:text-[#2D88FF] hover:underline"
+                    >
+                      Mở trong tab mới
+                    </a>
+                  </div>
+                ) : m.type === 'VIDEO' ? (
+                  <video
+                    key={idx}
+                    src={getMediaUrl(m.url)}
+                    controls
+                    preload="metadata"
+                    onError={() => markFailed(m.url)}
+                    className="w-full max-h-80 rounded-lg bg-black border border-[#E4E6EB] dark:border-[#393A3B]"
+                  />
+                ) : (
+                  <div
+                    key={idx}
+                    onClick={() => setPreviewMediaUrl(m.url)}
                     className="relative group aspect-video sm:aspect-square bg-black/10 rounded-lg overflow-hidden cursor-pointer border border-[#E4E6EB] dark:border-[#393A3B]"
                   >
                     <img
-                      src={getMediaUrl(url)}
+                      src={getMediaUrl(m.url)}
                       alt={`Ảnh đính kèm ${idx + 1}`}
+                      onError={() => markFailed(m.url)}
                       className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1">
@@ -197,8 +242,8 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
                       <span>Xem ảnh</span>
                     </div>
                   </div>
-                ))}
-              </div>
+                )
+              )}
             </div>
           )}
         </div>
@@ -219,9 +264,6 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
               {targetDetail.shareCount ?? 0} Chia sẻ
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-            Post ID: #{String(targetDetail.id || report.targetId).substring(0, 13)}...
-          </span>
         </div>
       </div>
     )
@@ -270,50 +312,60 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
     )
   }
 
+  const renderUnsupportedPreview = () => (
+    <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/40 border border-[#E4E6EB] dark:border-[#393A3B] flex items-start gap-3">
+      <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#65676B] dark:text-[#B0B3B8]" />
+      <div>
+        <p className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+          Chưa xem trước được nội dung {TARGET_LABEL[report.targetType] || 'mục tiêu'}
+        </p>
+        <p className="text-[11px] mt-0.5 text-[#65676B] dark:text-[#B0B3B8]">
+          Hãy dựa vào lý do và ghi chú của người báo cáo ở trên. Mã đối tượng: #{report.targetId}
+        </p>
+      </div>
+    </div>
+  )
+
+  const isPending = report.status === 'PENDING'
+
   return (
     <>
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={`Xử Lý Báo Cáo Vi Phạm #${report.id}`}
+        title={isPending ? `Xử Lý Báo Cáo Vi Phạm #${report.id}` : `Chi Tiết Báo Cáo #${report.id}`}
+        description={`Báo cáo ${TARGET_LABEL[report.targetType] || report.targetType} · ${statusLabel(report.status)}`}
         maxWidth="2xl"
         footer={
-          <div className="flex items-center justify-between w-full">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onResolve(report.id, false, 'DISMISS')}
-              disabled={isLoading}
-            >
-              <XCircle className="w-4 h-4 mr-1.5 text-[#65676B] dark:text-[#B0B3B8]" />
-              Bác Bỏ Báo Cáo (Không Phạt)
-            </Button>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => onResolve(report.id, deleteTarget, 'DELETE_AND_RESOLVE')}
-                isLoading={isLoading}
-              >
+          isPending ? (
+            <div className="flex items-center justify-between w-full">
+              <Button variant="outline" size="sm" onClick={() => onResolve(report.id, false, 'DISMISS')} disabled={isLoading}>
+                <XCircle className="w-4 h-4 mr-1.5 text-[#65676B] dark:text-[#B0B3B8]" />
+                Bác bỏ (không vi phạm)
+              </Button>
+              <Button variant="danger" size="sm" onClick={() => onResolve(report.id, true, 'DELETE_AND_RESOLVE')} isLoading={isLoading}>
                 <Trash2 className="w-4 h-4 mr-1.5" />
-                Chấp Nhận & Gỡ Nội Dung
+                Chấp nhận &amp; gỡ nội dung
               </Button>
             </div>
-          </div>
+          ) : (
+            <Button variant="outline" size="sm" onClick={onClose}>
+              Đóng
+            </Button>
+          )
         }
       >
         <div className="space-y-5">
           {/* Report Complaint Summary Header */}
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/30 border border-[#E4E6EB] dark:border-[#393A3B] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#FA383E] uppercase tracking-wider flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4" />
-                  Lý do vi phạm:
+                <span className="text-xs font-bold text-[#65676B] dark:text-[#B0B3B8] uppercase tracking-wider flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-[#FA383E]" />
+                  Lý do báo cáo:
                 </span>
                 <Badge variant="danger" size="sm">
-                  {report.reason}
+                  {reasonLabel(report.reason)}
                 </Badge>
               </div>
 
@@ -341,40 +393,84 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
 
               <div className="p-2.5 rounded-xl bg-white/70 dark:bg-[#3A3B3C]/60 border border-[#E4E6EB]/60 dark:border-[#393A3B]/60">
                 <span className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8] block mb-1">Ghi chú từ người báo cáo:</span>
-                <p className="text-[#050505] dark:text-[#E4E6EB] italic truncate">
+                <p className="text-[#050505] dark:text-[#E4E6EB] italic whitespace-pre-line break-words">
                   "{report.description || 'Không có ghi chú thêm.'}"
                 </p>
               </div>
             </div>
           </div>
 
+          {report.appealedAt && (
+            <div className="rounded-xl border border-[#0866FF]/30 bg-[#E7F3FF]/60 dark:bg-[#0866FF]/10 p-3 text-xs">
+              <p className="font-semibold text-[#0866FF] dark:text-[#2D88FF] mb-1">
+                Người báo cáo yêu cầu xem xét lại · {new Date(report.appealedAt).toLocaleString('vi-VN')}
+              </p>
+              <p className="text-[#050505] dark:text-[#E4E6EB] whitespace-pre-line break-words">
+                {report.appealMessage || 'Không có nội dung.'}
+              </p>
+            </div>
+          )}
+
           {/* Reported Target Live Preview Section */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-[#0866FF]" />
-                Xem xét nội dung mục tiêu ({report.targetType}):
+                Nội dung bị báo cáo ({TARGET_LABEL[report.targetType] || report.targetType})
               </h4>
-              <span className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-mono">
-                ID: #{report.targetId}
-              </span>
+              {report.targetType === 'POST' && (
+                <a
+                  href={`${USER_WEB_URL}/posts/${report.targetId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CED0D4] dark:border-[#393A3B] text-xs font-semibold text-[#0866FF] dark:text-[#2D88FF] hover:bg-[#E7F3FF] dark:hover:bg-[#0866FF]/10 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Xem bài viết
+                </a>
+              )}
             </div>
 
-            {report.targetType === 'POST' ? renderPostPreview() : renderUserPreview()}
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/40 border border-[#E4E6EB] dark:border-[#393A3B]">
+              <span className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8] shrink-0">
+                {report.targetType === 'POST' ? 'Mã bài viết:' : 'Mã đối tượng:'}
+              </span>
+              <code className="flex-1 min-w-0 text-[11px] font-mono text-[#050505] dark:text-[#E4E6EB] break-all select-all">
+                {report.targetId}
+              </code>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(report.targetId)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 1500)
+                }}
+                className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#0866FF] dark:text-[#2D88FF] hover:underline cursor-pointer"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Đã chép' : 'Sao chép'}
+              </button>
+            </div>
+
+            {report.targetType === 'POST'
+              ? renderPostPreview()
+              : report.targetType === 'USER'
+              ? renderUserPreview()
+              : renderUnsupportedPreview()}
           </div>
 
-          {/* Action Checkbox */}
-          <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/30 border border-[#E4E6EB] dark:border-[#393A3B]">
-            <label className="flex items-center gap-3 text-xs text-[#050505] dark:text-[#E4E6EB] font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={deleteTarget}
-                onChange={(e) => setDeleteTarget(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0866FF] focus:ring-[#0866FF] border-[#CED0D4] dark:border-[#393A3B] cursor-pointer"
-              />
-              <span>Đồng thời gỡ bỏ và xóa vĩnh viễn nội dung mục tiêu này khỏi mạng xã hội</span>
-            </label>
-          </div>
+          {/* Kết quả xử lý (chỉ khi báo cáo đã được xử lý) */}
+          {!isPending && (
+            <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/30 border border-[#E4E6EB] dark:border-[#393A3B] text-xs space-y-1">
+              <p className="font-bold text-[#050505] dark:text-[#E4E6EB]">Kết quả: {statusLabel(report.status)}</p>
+              {report.resolvedAt && (
+                <p className="text-[#65676B] dark:text-[#B0B3B8]">
+                  Xử lý lúc {new Date(report.resolvedAt).toLocaleString('vi-VN')}
+                </p>
+              )}
+              {report.resolutionNotes && <p className="text-[#65676B] dark:text-[#B0B3B8] italic">"{report.resolutionNotes}"</p>}
+            </div>
+          )}
         </div>
       </Modal>
 

@@ -56,6 +56,7 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
     data.posts.forEach((p) => add(p.x, p.y));
     data.interacted.forEach((p) => add(p.x, p.y));
     data.searches.forEach((p) => add(p.x, p.y));
+    data.recommendations.forEach((p) => add(p.x, p.y));
     data.trail.forEach((p) => add(p.x, p.y));
     add(data.userX, data.userY);
     if (xs.length === 0) add(0, 0);
@@ -88,11 +89,13 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
       if (!p.recent || interactedIds.has(p.id) || recommended.has(p.id)) continue;
       out.push({ key: `n-${p.id}`, kind: 'recent', x: sx(p.x), y: sy(p.y), fill: RECENT_FILL, title: 'Bài mới (24 giờ qua)', lines: [text(p.snippet)], postId: p.id, topic: p.topic });
     }
-    for (const p of data.posts) {
-      const r = recommended.get(p.id);
-      if (!r || interactedIds.has(p.id)) continue;
-      out.push({ key: `r-${p.id}`, kind: 'recommend', x: sx(p.x), y: sy(p.y), fill: RECOMMEND_FILL,
-        title: p.recent ? 'Bảng tin sẽ ưu tiên · bài mới' : 'Bảng tin sẽ ưu tiên', lines: [text(r.snippet), recommendReason(r)], postId: p.id, topic: p.topic });
+    // Bài đầu bảng tin lấy thẳng từ xếp hạng thật nên có thể nằm ngoài mẫu (bài bạn bè, bài nhóm, bài cũ): vẽ theo toạ độ riêng
+    const recentIds = new Set(data.posts.filter((p) => p.recent).map((p) => p.id));
+    for (const r of data.recommendations) {
+      if (interactedIds.has(r.id) || r.x == null || r.y == null) continue;
+      out.push({ key: `r-${r.id}`, kind: 'recommend', x: sx(r.x), y: sy(r.y), fill: RECOMMEND_FILL,
+        title: `Bảng tin sẽ ưu tiên${recentIds.has(r.id) ? ' · bài mới' : ''} (hạng #${r.rank})`,
+        lines: [text(r.snippet), recommendReason(r)], postId: r.id, topic: r.topic });
     }
     data.trail.slice(0, -1).forEach((t, i) => {
       out.push({ key: `t-${i}`, kind: 'trail', x: sx(t.x), y: sy(t.y), fill: ACTION_FILL[t.action],

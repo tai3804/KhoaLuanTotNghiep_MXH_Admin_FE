@@ -26,4 +26,33 @@ export interface DemographicsData {
   dailyActiveRatio: number
 }
 
-export type TimeRange = '24h' | '7d' | '30d' | 'quarter'
+
+export interface TopicPost {
+  id: string
+  authorId: string
+  snippet: string
+  createdAt?: string
+}
+
+export interface TrendingTopic {
+  id: number
+  posts: number
+  previousPosts: number
+  growthPercent: number
+  burstScore: number
+  trending: boolean
+  engagement: number
+  authors: number
+  cohesion: number
+  hashtags: string[]
+  representativeSnippet: string
+  members: TopicPost[]
+}
+
+export interface TrendingTopicsReport {
+  days: number
+  totalPosts: number
+  k: number
+  silhouette: number
+  topics: TrendingTopic[]
+}
