@@ -1,15 +1,18 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Mặc định proxy /api về gateway local; đặt VITE_DEV_PROXY_TARGET trong .env.local để trỏ vào BE đã deploy
+  const proxyTarget = loadEnv(mode, process.cwd(), '').VITE_DEV_PROXY_TARGET || 'http://localhost:8080'
+  return {
   plugins: [react(), tailwindcss()],
   server: {
     port: 5174,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: proxyTarget,
         changeOrigin: true,
         secure: false,
       },
@@ -39,4 +42,5 @@ export default defineConfig({
       },
     },
   },
+}
 })

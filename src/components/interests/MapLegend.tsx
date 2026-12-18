@@ -16,7 +16,7 @@ const ACTIONS: InterestAction[] = ['REACTION', 'COMMENT', 'SHARE', 'SEARCH'];
 /** Chú thích màu của sơ đồ: mỗi loại đối tượng một màu, kèm trọng số ảnh hưởng của từng loại tương tác */
 export const MapLegend: React.FC = () => (
   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-    <Item color={USER_BG} label="Vector sở thích của người dùng" />
+    <Item color={USER_BG} label="Vector sở thích của người dùng (nhạt hơn: vị trí cũ)" />
     {ACTIONS.map((a) => (
       <Item key={a} color={ACTION_BG[a]} label={`Đã ${ACTION_LABEL[a].toLowerCase()} (×${ACTION_WEIGHT[a]})`} />
     ))}

@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { InterestMap } from '../../services/interestService';
 import { ACTION_LABEL, postUrl, recommendReason, timeAgo } from './labels';
 import { ACTION_FILL, ACTION_WEIGHT, RECENT_FILL, RECOMMEND_FILL, TOPIC_FILL, USER_FILL } from './colors';
@@ -10,6 +11,9 @@ const PAD = 26;
 const DOT_R = 3.5;
 /** Bán kính bắt chuột tính bằng pixel màn hình: chỉ chọn chấm khi con trỏ đủ gần */
 const HIT_PX = 9;
+/** Mức phóng to tối đa và hệ số mỗi lần bấm nút + / − */
+const MAX_ZOOM = 40;
+const BUTTON_ZOOM = 1.6;
 const OTHER_FILL = 'fill-gray-300 dark:fill-[#4e4f50]';
 
 type Kind = 'other' | 'recent' | 'recommend' | 'trail' | 'interacted' | 'search' | 'topic' | 'user';
@@ -27,6 +31,8 @@ interface Mark {
   lines: string[];
   /** bấm vào thì mở bài này */
   postId?: string;
+  /** độ đậm của chấm (vị trí cũ của vector nhạt hơn vị trí hiện tại) */
+  opacity?: number;
   /** chủ đề của bài (để tô viền khi chọn chủ đề) hoặc id chủ đề với chấm tâm chủ đề */
   topic?: number;
 }
@@ -44,8 +50,37 @@ interface Props {
 export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<{ mark: Mark; px: number; py: number; width: number } | null>(null);
+  // Phóng to / di chuyển: k là hệ số phóng, tx/ty là độ lệch (đơn vị viewBox). Chấm giữ nguyên cỡ, chỉ vị trí đổi theo.
+  const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
+  const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
 
-  const domain = useMemo(() => {
+  /** Phóng to / thu nhỏ theo `factor`, giữ nguyên điểm (fx, fy) (toạ độ viewBox) đứng yên trên màn hình */
+  const zoomAt = (factor: number, fx: number, fy: number) =>
+    setView((v) => {
+      const k = Math.min(MAX_ZOOM, Math.max(1, v.k * factor));
+      if (k === 1) return { k: 1, tx: 0, ty: 0 };
+      const f = k / v.k;
+      return { k, tx: fx - W / 2 - (fx - W / 2 - v.tx) * f, ty: fy - H / 2 - (fy - H / 2 - v.ty) * f };
+    });
+
+  // Ctrl + lăn chuột để phóng to / thu nhỏ quanh con trỏ (lăn chuột thường vẫn cuộn trang). Cần listener không thụ động để chặn
+  // việc trình duyệt phóng to cả trang.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const scale = W / rect.width;
+      zoomAt(Math.exp(-e.deltaY * 0.002), (e.clientX - rect.left) * scale, (e.clientY - rect.top) * scale);
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
+  }, []);
+
+  const fullDomain = useMemo(() => {
     const xs: number[] = [];
     const ys: number[] = [];
     const add = (x: number | null | undefined, y: number | null | undefined) => {
@@ -63,6 +98,8 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   }, [data]);
 
+  const domain = fullDomain;
+
   // Cùng tỉ lệ cho hai trục: khoảng cách trên hình tỉ lệ với khoảng cách trong mặt phẳng PCA
   const { sx, sy } = useMemo(() => {
     const dx = Math.max(domain.maxX - domain.minX, 1e-6) * 1.08;
@@ -70,8 +107,11 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
     const k = Math.min((W - 2 * PAD) / dx, (H - 2 * PAD) / dy);
     const cx = (domain.minX + domain.maxX) / 2;
     const cy = (domain.minY + domain.maxY) / 2;
-    return { sx: (x: number) => W / 2 + (x - cx) * k, sy: (y: number) => H / 2 - (y - cy) * k };
-  }, [domain]);
+    return {
+      sx: (x: number) => W / 2 + (x - cx) * k * view.k + view.tx,
+      sy: (y: number) => H / 2 - (y - cy) * k * view.k + view.ty,
+    };
+  }, [domain, view]);
 
   // Tất cả chấm theo thứ tự vẽ (vẽ sau nằm trên): bài khác → bài mới → bài sẽ ưu tiên → quỹ đạo → đã tương tác → tìm kiếm
   // → tâm chủ đề → vector của bạn
@@ -98,8 +138,8 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
         lines: [text(r.snippet), recommendReason(r)], postId: r.id, topic: r.topic });
     }
     data.trail.slice(0, -1).forEach((t, i) => {
-      out.push({ key: `t-${i}`, kind: 'trail', x: sx(t.x), y: sy(t.y), fill: ACTION_FILL[t.action],
-        title: 'Vị trí cũ của vector sở thích',
+      out.push({ key: `t-${i}`, kind: 'trail', x: sx(t.x), y: sy(t.y), fill: USER_FILL, opacity: 0.35 + 0.5 * (i / Math.max(1, data.trail.length - 2)),
+        title: `Vị trí cũ của vector sở thích · bước ${i + 1}/${data.trail.length}`,
         lines: [`Sau khi ${ACTION_LABEL[t.action].toLowerCase()}${t.query ? ` “${t.query}”` : ''}`, timeAgo(t.at)] });
     });
     for (const p of data.interacted) {
@@ -149,15 +189,71 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
   };
 
   const activeTopic = hover?.mark.kind === 'topic' ? hover.mark.topic ?? null : highlightTopic;
-  const trailPath = data.trail.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ');
+  // Các đoạn quỹ đạo: đậm dần về hiện tại
+  const trailDraw = useMemo(() => {
+    const pts = data.trail.map((p) => ({ x: sx(p.x), y: sy(p.y) }));
+    const n = pts.length;
+    const segments = pts.slice(1).map((b, i) => {
+      const a = pts[i];
+      return { key: i, x1: a.x, y1: a.y, x2: b.x, y2: b.y, opacity: 0.3 + 0.6 * ((i + 1) / Math.max(1, n - 1)) };
+    });
+    return { segments };
+  }, [data.trail, sx, sy]);
   const user = marks.find((m) => m.kind === 'user');
 
   return (
     <div className="relative">
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className={`w-full h-auto select-none ${hover?.mark.postId ? 'cursor-pointer' : ''}`}
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+        {view.k > 1 && (
+          <span className="mr-1 rounded-full bg-white/90 dark:bg-[#242526]/90 border border-gray-200 dark:border-[#4e4f50] px-2 py-0.5 text-[11px] text-gray-600 dark:text-[#b0b3b8]">
+            ×{view.k.toFixed(1)}
+          </span>
+        )}
+        {[
+          { label: 'Phóng to', icon: ZoomIn, disabled: view.k >= MAX_ZOOM, onClick: () => zoomAt(BUTTON_ZOOM, user?.x ?? W / 2, user?.y ?? H / 2) },
+          { label: 'Thu nhỏ', icon: ZoomOut, disabled: view.k <= 1, onClick: () => zoomAt(1 / BUTTON_ZOOM, user?.x ?? W / 2, user?.y ?? H / 2) },
+          { label: 'Đặt lại', icon: RotateCcw, disabled: view.k <= 1, onClick: () => setView({ k: 1, tx: 0, ty: 0 }) },
+        ].map(({ label, icon: Icon, disabled, onClick }) => (
+          <button key={label} type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
+            className="w-7 h-7 flex items-center justify-center rounded-full bg-white/90 dark:bg-[#242526]/90 border border-gray-300 dark:border-[#4e4f50] text-gray-800 dark:text-[#e4e6eb] hover:bg-gray-100 dark:hover:bg-[#3a3b3c] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+            <Icon className="w-4 h-4" />
+          </button>
+        ))}
+      </div>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className={`w-full h-auto select-none ${hover?.mark.postId ? 'cursor-pointer' : view.k > 1 ? 'cursor-grab' : ''}`}
         role="img" aria-label="Sơ đồ sở thích: các bài viết và vector sở thích của người dùng trên hai trục chính"
-        onMouseMove={(e) => setHover(pick(e))} onMouseLeave={() => setHover(null)}
+        onMouseDown={(e) => {
+          if (view.k > 1 && e.button === 0) drag.current = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
+        }}
+        onMouseMove={(e) => {
+          const d = drag.current;
+          if (d) {
+            const rect = svgRef.current!.getBoundingClientRect();
+            const scale = W / rect.width;
+            const dx = (e.clientX - d.x) * scale;
+            const dy = (e.clientY - d.y) * scale;
+            if (Math.hypot(dx, dy) > 3) d.moved = true;
+            if (d.moved) {
+              setHover(null);
+              setView((v) => ({ ...v, tx: d.tx + dx, ty: d.ty + dy }));
+              return;
+            }
+          }
+          setHover(pick(e));
+        }}
+        onMouseUp={() => {
+          justDragged.current = Boolean(drag.current?.moved);
+          drag.current = null;
+        }}
+        onMouseLeave={() => {
+          drag.current = null;
+          setHover(null);
+        }}
         onClick={(e) => {
+          if (justDragged.current) {
+            justDragged.current = false;
+            return;
+          }
           const hit = pick(e);
           if (hit?.mark.postId) window.open(postUrl(hit.mark.postId), '_blank', 'noopener');
         }}>
@@ -165,14 +261,19 @@ export const InterestScatter: React.FC<Props> = ({ data, highlightTopic }) => {
         <line x1={PAD} x2={W - PAD} y1={sy(0)} y2={sy(0)} className="stroke-gray-200 dark:stroke-[#3a3b3c]" strokeWidth={1} />
         <line y1={PAD} y2={H - PAD} x1={sx(0)} x2={sx(0)} className="stroke-gray-200 dark:stroke-[#3a3b3c]" strokeWidth={1} />
 
-        {/* Đường quỹ đạo của vector sở thích (vẽ dưới các chấm) */}
-        {data.trail.length > 1 && (
-          <polyline points={trailPath} fill="none" className="stroke-[#257de0] dark:stroke-[#338ced]"
-            strokeWidth={1.5} strokeOpacity={0.45} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
-        )}
-
-        {marks.map((m) => (
+        {marks.filter((m) => m.kind !== 'trail' && m.kind !== 'user').map((m) => (
           <circle key={m.key} cx={m.x} cy={m.y} r={DOT_R} className={m.fill} pointerEvents="none" />
+        ))}
+
+        {/* Đường nối các vị trí của vector sở thích (cùng màu xanh với vector): càng mới càng đậm */}
+        {trailDraw.segments.map((sg) => (
+          <line key={`sg-${sg.key}`} x1={sg.x1} y1={sg.y1} x2={sg.x2} y2={sg.y2}
+            className="stroke-[#257de0] dark:stroke-[#338ced]" strokeWidth={2.5} strokeOpacity={Math.min(1, sg.opacity + 0.1)}
+            strokeLinecap="round" pointerEvents="none" />
+        ))}
+
+        {marks.filter((m) => m.kind === 'trail' || m.kind === 'user').map((m) => (
+          <circle key={m.key} cx={m.x} cy={m.y} r={DOT_R} className={m.fill} fillOpacity={m.opacity} pointerEvents="none" />
         ))}
 
         {/* Chủ đề đang chọn: viền mảnh quanh các bài và câu tìm thuộc chủ đề đó (không làm mờ chấm nào) */}
