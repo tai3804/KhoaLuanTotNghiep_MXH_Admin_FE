@@ -55,7 +55,7 @@ export const settingsService = {
         targetType: log.targetType || 'SYSTEM',
         targetId: String(log.targetId || ''),
         details: log.details || '',
-        ipAddress: log.ipAddress || '127.0.0.1',
+        ipAddress: log.ipAddress || '—',
         createdAt: log.createdAt || new Date().toISOString(),
       }))
     } catch (e) {

@@ -69,7 +69,7 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({
       header: 'IP Address',
       cell: (log) => (
         <span className="text-xs font-mono text-[#65676B] dark:text-[#B0B3B8]">
-          {log.ipAddress || '127.0.0.1'}
+          {log.ipAddress || '—'}
         </span>
       ),
     },

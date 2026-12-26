@@ -98,7 +98,7 @@ export const AuditLogsPage: React.FC = () => {
       `"${l.targetType}"`,
       `"${l.targetId}"`,
       `"${(l.details || '').replace(/"/g, '""')}"`,
-      `"${l.ipAddress || '127.0.0.1'}"`,
+      `"${l.ipAddress || '—'}"`,
     ])
     const csvContent =
       'data:text/csv;charset=utf-8,\uFEFF' +
